@@ -1,0 +1,1399 @@
+                                              Adaptive Riemannian ADMM for Nonsmooth
+                                           Optimization: Optimal Complexity without Smoothing
+
+
+                                                           Kangkang Deng∗                                        Jiachen Jin∗
+                                                          College of Science                                 College of Science
+                                               National University of Defense Technology          National University of Defense Technology
+
+
+
+
+arXiv:2510.18617v1 [math.OC] 21 Oct 2025
+                                                          Changsha, CHINA                                    Changsha, CHINA
+                                                      freedeng1208@gmail.com                             jinjiachen@nudt.edu.cn
+
+                                                                                          Jiang Hu
+                                                                               Yau Mathematical Sciences Center
+                                                                                     Tsinghua University
+                                                                                       Beijing, CHINA
+                                                                                   hujiangopt@gmail.com
+
+                                                                                        Hongxia Wang†
+                                                                                      College of Science
+                                                                           National University of Defense Technology
+                                                                                      Changsha, CHINA
+                                                                                 wanghongxia@nudt.edu.cn
+
+
+
+                                                                                          Abstract
+
+                                                        We study the problem of minimizing the sum of a smooth function and a nonsmooth
+                                                        convex regularizer over a compact Riemannian submanifold embedded in Euclidean
+                                                        space. By introducing an auxiliary splitting variable, we propose an adaptive
+                                                        Riemannian alternating direction method of multipliers (ARADMM), which, for
+                                                        the first time, achieves convergence without requiring smoothing of the nonsmooth
+                                                        term. Our approach involves only one Riemannian gradient evaluation and one
+                                                        proximal update per iteration. Through careful and adaptive coordination of the
+                                                        stepsizes and penalty parameters, we establish an optimal iteration complexity of
+                                                        order O(ϵ−3 ) for finding an ϵ-approximate KKT point, matching the complexity
+                                                        of existing smoothing technique-based Riemannian ADMM methods. Extensive
+                                                        numerical experiments on sparse PCA and robust subspace recovery demonstrate
+                                                        that our ARADMM consistently outperforms state-of-the-art Riemannian ADMM
+                                                        variants in convergence speed and solution quality.
+
+
+                                           1       Introduction
+
+                                           Optimization over Riemannian manifolds has garnered significant interest due to its wide-ranging
+                                           applications in machine learning, statistics, signal processing, and beyond. While the theory and
+                                           algorithms for smooth manifold optimization have been extensively developed (see [1, 5, 43, 22]),
+                                           recent years have witnessed a growing need to address nonsmooth objectives, which arise naturally
+                                           in tasks such as sparse PCA [28], nonnegative PCA [50, 27], and semidefinite programming [7, 45].
+                                               ∗
+                                                   Equal contribution.
+                                               †
+                                                   Corresponding author.
+
+
+                                           39th Conference on Neural Information Processing Systems (NeurIPS 2025).
+Formally, we consider the nonsmooth optimization problem on Riemannian manifold
+                                     min f (x) + h(Ax).                                          (1)
+                                       x∈M
+where M is a Riemannian submanifold embedded in Rn , f : Rn → R is a continuously differentiable
+function, A : Rn → Rm is a linear mappings, h : Rm → (−∞, +∞] is a proper closed convex
+function. Hence, the objective function of (1) can be nonconvex and nonsmooth. By introducing an
+auxiliary variable y = Ax, one obtains the linear constrained problem
+                             min f (x) + h(y), s.t. Ax = y, x ∈ M.                           (2)
+                              x,y
+
+To tackle such constrained nonsmooth problems, a natural candidate is the alternating direction
+method of multipliers (ADMM), which has emerged as a powerful framework for solving large-scale
+structured optimization problems. One of the earliest attempts to extend ADMM to (2) is the manifold
+ADMM (MADMM) proposed in [31], which adopts the following iteration scheme:
+                                                                ρ
+                   xk+1 = arg min f (x) − ⟨λk , Ax − yk ⟩ + ∥Ax − yk ∥2 ,
+                 
+                 
+                                 x∈M                            2
+                                                                   ρ                             (3)
+                    yk+1 = arg min h(y) − ⟨λk , Axk+1 − y⟩ + ∥Axk+1 − y∥2 ,
+                 
+                 
+                                  y                               2
+                 
+                    λk+1 = λk − ρ(Axk+1 − yk+1 ).
+where λ denotes the Lagrange multiplier and ρ > 0 is a penalty parameter. In MADMM, the x-
+subproblem is a smooth Riemannian optimization task that can be solved by using any gradient-based
+Riemannian algorithm, while the y-subproblem admits a closed-form solution via a proximal operator
+of h. Although this algorithm constitutes a direct generalization of the classical Euclidean ADMM,
+its convergence has remained elusive due to the inherent nonconvexity of Riemannian manifolds.
+More recently, Li et al. [35] introduced a smoothing technique to reformulate the original nonsmooth
+problem into a smooth approximation
+                                         min f (x) + hµ (Ax),                                    (4)
+                                       x∈M
+where hµ denotes the smooth approximation of h and µ is a smoothing parameter. They proposed
+a smoothed ADMM scheme for solving the surrogate problem (4), and established an O(1/ϵ4 )
+complexity bound. Building upon this idea, [49] further incorporated adaptive smoothing strategies,
+resulting in an improved algorithm. However, all these methods are designed specifically for
+smoothed formulations, which rely critically on smoothing parameters, rather than directly addressing
+the original nonsmooth problem.
+In this work, we are interested in the convergence analysis of original Riemannian ADMM (3). A
+fundamental question arises:
+  Can we establish convergence of Riemannian ADMM for the original nonsmooth problem (1),
+                                without relying on smoothing?
+This question motivates our study. Our contributions can be summarized as follows:
+       • We propose a novel adaptive RADMM (ARADMM) for nonsmooth optimization over
+         compact Riemannian submanifolds. Unlike existing smoothing-based Riemannian ADMM
+         methods, our approach achieves convergence without smoothing the nonsmooth regularizer.
+         Moreover, our adaptive strategy dynamically updates the stepsize and penalty parameter
+         during the iterations, avoiding the expensive exact subproblem solutions required by con-
+         ventional Riemannian ADMM variants. Consequently, each iteration only requires one
+         Riemannian gradient evaluation and one proximal computation, significantly reducing the
+         per-iteration cost. Numerical experiments demonstrate the superior empirical performance
+         of our ARADMM over existing ones.
+       • Through careful and adaptive coordination of the stepsize and penalty parameter, we es-
+         tablish an optimal iteration complexity of order O(ϵ−3 ) for finding an ϵ-approximate KKT
+         point. This matches the best-known complexity achieved by smoothing-based Euclidean
+         and Riemannian ADMM methods, while entirely avoiding the need for smoothing. A key
+         technical innovation is the adaptive selection of dual step sizes and penalty parameters,
+         which explicitly bounds the differences between multipliers by the norms of the correspond-
+         ing primal iterate differences—an essential property for establishing convergence without
+         requiring exact subproblem solutions.
+
+
+                                                 2
+Table 1: Comparison of the oracle complexity results of several methods in the literature to our
+method to produce an ϵ-stationary point
+            Algorithms       Manifold Iteration Without smoothing Single-loop
+           MADMM [31] compact             —               Yes               No
+           RADMM [35] compact           O(ϵ−4 )           No               Yes
+           OADMM [49]         Stiefel   O(ϵ−3 )           No               Yes
+             this paper      compact    O(ϵ−3 )           Yes              Yes
+
+
+
+
+1.1   Related works
+
+Most existing works focus on simplified instances of problem (2). These works can be broadly
+categorized into three classes. First, subgradient and proximal point methods for geodesically
+convex problems have been studied in [2, 16, 14, 10, 15]. These algorithms typically require
+stronger assumptions—such as geodesic convexity—and often suffer from slower convergence in
+practice compared to other approaches. Second, proximal gradient-type methods, such as those
+in [9, 25, 26], apply in the special case where A = I. Each iteration of these methods involves
+solving a subproblem that lacks a closed-form solution, which is typically handled using semismooth
+Newton techniques. Third, primal-dual methods based on the augmented Lagrangian framework have
+been developed, including operator splitting algorithms [32], manifold-based augmented Lagrangian
+methods [12, 55, 11, 47, 48], and Riemannian ADMM variants [31, 35, 49, 53]. Among these,
+ADMM is particularly attractive due to the separable structure of the objective and constraint in
+problem (1), which enables efficient and scalable updates.
+In the case when the manifold M is specified by equality constraints c(x) = 0, e.g., the Stiefel
+manifold. Problem (1) can be regarded as a constrained optimization problem with a nonsmooth
+and nonconvex objective function. Given that M is often nonconvex, we only list the related
+works in case of that the constraint functions are nonconvex. Papers [37, 42] propose and study
+the iteration complexity of augmented Lagrangian methods for solving nonlinearly constrained
+nonconvex composite optimization problems. The iteration complexity results they achieve for an
+ϵ-stationary point are both Õ(ϵ−3 ). More specifically, [42] uses the accelerated gradient method of
+[17] to obtain the approximate stationary point. On the other hand, the authors in [37] obtain such
+an approximate stationary point by applying an inner accelerated proximal method as in [8, 30],
+whose generated subproblems are convex. It is worth mentioning that both of these papers make a
+strong assumption about how the feasibility of an iterate is related to its stationarity. Lin et al. [38]
+propose an inexact proximal-point penalty method by solving a sequence of penalty subproblems.
+Under a non-singularity condition, they show a complexity result of Õ(ϵ−3 ). More recently, some
+works [19, 13, 20] apply ADMM algorithmic framework by penalizing the nonlinear constraint.
+However, those approaches do not exploit the underlying manifold geometry and essentially reduces
+to penalty-based methods.
+In Table 1, we summarize our complexity results and several existing Riemannian ADMM methods to
+produce an ϵ-stationary point. We do not list the algorithm in [53] since the subproblem is difficult and
+requires a strong assumption on the problem: the last block variable cannot appear in the nonsmooth
+objective. It can easily be shown that our algorithms achieve better oracle complexity results.
+
+
+
+1.2   Notation
+
+Let ⟨·, ·⟩ and ∥ · ∥ be the Euclidean product andP
+                                                 induced Euclidean norm. Given a matrix A, we use
+∥A∥F to denote the Frobenius norm, ∥A∥1 := ij |Aij | to denote the ℓ1 norm. For a vector x, we
+use ∥x∥2 and ∥x∥1 to denote its Euclidean norm and ℓ1 norm, respectively. The distance from x to C
+is denoted by dist(x, C) := miny∈C ∥x − y∥. We use ∇f (x) and gradf (x) to denote the Euclidean
+gradient and Riemannian gradient of f , respectively. ∥A∥op denotes the operator norm of a linear
+operator A.
+
+
+                                                   3
+2     Preliminary
+
+2.1   Riemannian optimization
+
+An n-dimensional smooth manifold M is an n-dimensional topological manifold equipped with a
+smooth structure, where each point has a neighborhood that is diffeomorphism to the n-dimensional
+Euclidean space. The tangent space of a manifold M at x is denoted by Tx M. In this paper, we
+consider the case that M is a Riemannian submanifold of an Euclidean space E, the inner product
+is defined as the Euclidean inner product: ⟨ηx , ξx ⟩ = tr(ηx⊤ ξx ). The Riemannian gradient is given
+by gradf (x) = PTx M (∇f (x)), where ∇f (x) is the Euclidean gradient, PTx M is the projection
+operator onto the tangent space Tx M. The retraction operator is one of the most important ingredients
+for manifold optimization, which turns an element of Tx M into a point in M.
+Definition 2.1 (Retraction, [1]). A retraction on a manifold M is a smooth mapping R : T M → M
+with the following properties. Let Rx : Tx M → M be the restriction of R at x. It satisfies
+
+       • Rx (0x ) = x, where 0x is the zero element of Tx M,
+       • DRx (0x ) = idTx M ,where idTx M is the identity mapping on Tx M.
+
+We also give the following definition of vector transport.
+Definition 2.2 (Vector transport, [1]). Given a Riemannian manifold M, the vector transport Txy is an
+operator that transports a tangent vector v ∈ Tx M to the tangent space Ty M, i.e., Txy (v) ∈ Ty M.
+In this paper, we assume Txy is isometric.
+
+We have the following Lipschitz-type inequalities on the retraction on the compact submanifold.
+Proposition 2.1 ([6, Appendix B]). Let R be a retraction operator on a compact submanifold M.
+Then, there exist two positive constants α, β such that for all x ∈ M and all u ∈ Tx M, we have
+                       ∥Rx (u) − x∥ ≤ α∥u∥, ∥Rx (u) − x − u∥          ≤ β∥u∥2 .                      (5)
+
+2.2   Stationary point and proximal operator
+
+Next we give the definition of ϵ-stationary point for problem (1). Let us first introduce the Lagrangian
+function l : M × Rm × Rr → R̄ of (1):
+                              l(x, y, λ) = f (x) + h(y) − ⟨λ, Ax − y⟩ ,                              (6)
+where λ is the corresponding Lagrangian multiplier. Based on the KKT condition, we give the
+definition of ϵ-stationary point for (1):
+Definition 2.3. We say x ∈ M is an ϵ-stationary point of (1) if there exists y, z ∈ Rm such that
+                                                       ∗
+                              ∥PTx M (∇f (x) − A λ)∥ ≤ ϵ,
+                              
+
+                                           dist(−λ, ∂h(y)) ≤ ϵ,                                  (7)
+                              
+                                                 ∥Ax − y∥ ≤ ϵ.
+
+In other words, (x, y, λ) is an ϵ-KKT point pair of (1).
+
+Note that setting ϵ = 0 gives the KKT condition of problem (1).
+The following lemma gives the definition of proximal operator for convex function, and the related
+property.
+Lemma 2.1. [3, Lemma 3.3] Let h be a convex function. The proximal operator of h with parameter
+µ > 0 is given by
+                                                                   
+                                                        1         2
+                     proxµh (y) = arg minm h(z) +         ∥z − y∥ .                         (8)
+                                       z∈R             2µ
+Moreover, if h is ℓh -Lipschitz continuous, it holds that
+                                       ∥x − proxµh (x)∥ ≤ µℓh .                                      (9)
+
+
+                                                   4
+3     Riemannian ADMM
+
+Throughout this paper, we make the following assumptions.
+Assumption 3.1. The following assumptions hold:
+
+       (i) The manifold M is a compact Riemannian submanifold embedded in Rn . f (x) and h(x)
+           are both lower bounded, and let f∗ = inf x f (x) > −∞ and h∗ = inf x h(x) > −∞.
+      (ii) The function f is ℓf -Lipschitz coninuous and ℓ∇f -smooth on M. The function h is convex
+           and ℓh -Lipschitz continuous.
+      (iii) The linear mapping A satisfies ∥A∥op ≤ σA .
+
+Assumption 3.1 (i) includes many common manifolds, such as sphere, Stiefel manifold and Oblique
+manifold, etc. This implies M is a bounded and closed set, i.e., there exists a finite constant D such
+that D = maxx,y∈M ∥x − y∥. Assumption 3.1 (ii) implies that for any x, y ∈ M, it holds that
+                                 ∥∇f (x) − ∇f (y)∥ ≤ ℓ∇f ∥x − y∥.                                  (10)
+
+3.1    Challenges in bounding dual updates in Riemannian ADMM
+
+The convergence analysis of ADMM algorithms for nonconvex problems typically relies on estab-
+lishing a sufficient descent property of the augmented Lagrangian (AL) function, which serves as a
+potential function. However, since ADMM belongs to the class of primal-dual algorithms, the update
+of the dual variables introduces an ascent term, commonly expressed as ∥λk+1 − λk ∥. Controlling
+this ascent term is critical for ensuring convergence.
+In the Euclidean setting, this term is usually bounded via the optimality condition of the subproblem
+associated with the primal variable, see, for example, [46, 18, 21, 4]. Consider the iterative scheme in
+(3). When the manifold M = Rn , the optimality condition for the x-subproblem at iteration k reads
+                           ∇f (xk+1 ) + ρA∗ (Axk+1 − yk ) − A∗ λk = 0.
+Taking differences of the optimality conditions at iterations k and k + 1, one can derive a bound on
+∥λk+1 − λk ∥ by the difference of corresponding primal iterates using the Lipschitz continuity of ∇f .
+However, in the Riemannian setting, the corresponding optimality condition involves projections
+onto tangent spaces:
+                     PTxk+1 M (∇f (xk+1 ) + ρA∗ (Axk+1 − yk ) − A∗ λk ) = 0.
+
+Due to the nonlinear geometry of the manifold, the tangent space changes at each iteration, making
+it impossible to directly apply the difference technique used in the Euclidean case. This leads to
+significant challenges in bounding the difference between dual variables, as the projection operators
+prevent the necessary alignment of optimality conditions across iterations.
+A common workaround is to smooth the nonsmooth term associated with the y-variable. By replacing
+the nonsmooth regularizer h with a smooth approximation hµ , one can leverage the Lipschitz
+continuity of the gradient ∇hµ to bound the difference of multipliers. Specifically, the optimality
+condition for the smoothed y-subproblem becomes
+                              0 = ∇hµ (yk+1 ) + ρ(Axk − yk+1 ) − λk .
+Thus the desired bound on the multipliers can be obtained by the Lipschitz continuity of ∇hµ .
+Please refer to [35, 49] for more details. However, this approach fundamentally changes the problem
+structure from nonsmooth optimization to smooth optimization, and various gradient-based methods
+can be used instead of ADMM. For instance, [41] developed a Riemannian homotopy smoothing
+algorithm based on this idea.
+In contrast, our approach works directly with the original, nonsmoothed ADMM framework, without
+introducing any smoothing to the problem. To overcome the challenge posed by the changing tangent
+spaces and nonsmooth regularizer, we introduce an adaptive strategy for selecting the dual stepsizes
+and penalty parameters. Specifically, we introduce an adaptive penalty parameter ρk and replace the
+
+
+                                                   5
+Algorithm 1 Adaptive Riemannian ADMM for solving (1).
+Input: initial point x0 , y0 , λ0 , ρ0 , γ0 , parameters cρ , cγ .
+ 1: for k = 0, · · · , K − 1 do
+ 2:   Update auxiliary variable yk+1 via
+                                        yk+1 = arg min Lρk (xk , y, λk ).                         (14)
+                                                      y∈Rd
+
+
+ 3:    Denote Φk (x) := Lρk (x, yk+1 , λk ) and obtain xk+1 by single gradient step:
+                                        xk+1 = Rxk (−τk gradΦk (xk )).                            (15)
+
+ 4:    Update the dual step size γk+1 via
+                                       γ0 ∥Ax0 − y0 ∥ log2 2
+                                                                                    
+                                                                          cγ
+               γk+1 = min                                        ,                     .          (16)
+                               ∥Axk+1 − yk+1 ∥(k + 1)2 log(k + 2) k 1/3 log2 (k + 1)
+
+ 5:    Update the dual variable λk+1 via
+                                      λk+1 = λk − γk+1 (Axk+1 − yk+1 ).                           (17)
+ 6: end for
+Output: (xK , yK , λK ).
+
+
+original dual stepsize with γk in original Riemannian ADMM (3). Leveraging the properties of the
+Moreau envelope, we then obtain
+ λk+1 − λk = γk+1 (Axk+1 − yk+1 )
+                                               
+                          λk                  λk                               λk
+           = γk+1 Axk −      − proxh/ρk Axk −       + γk+1 A(xk+1 − xk ) + γk+1 .
+                          ρk                  ρk                               ρk
+The first term can be bounded using properties of the proximal operator and the Moreau envelope,
+as shown in (9). To further control ∥λk ∥, we design the dual stepsize γk+1 adaptively, ensuring that
+the multiplier difference is bounded by the primal iterate difference. More details are referred to
+Algorithm 1 and Lemma 3.1.
+
+3.2   Adaptive Riemannian ADMM
+
+We construct the corresponding augmented Lagrangian function:
+                                                                 ρ
+                     Lρ (x, y, λ) := f (x) + h(y) − ⟨λ, Ax − y⟩ + ∥Ax − y∥2 .                     (11)
+                                                                 2
+Algorithm 1 details the iterative process. For the update rule of the dual variable λk+1 , we use a
+different sequence {γk } to replace original sequence {ρk }, and result in the following update:
+                                  λk+1 = λk − γk+1 (Axk+1 − yk+1 ).                               (12)
+Here, we refer to γk+1 as the dual step size, which is updated by the following form:
+                                    γ0 ∥Ax0 − y0 ∥ log2 2
+                                                                                   
+                                                                           cγ
+            γk+1 = min                                             ,                  .           (13)
+                            ∥Axk+1 − yk+1 ∥(k + 1)2 log(k + 2) k 1/3 log2 (k + 1)
+Our algorithm alternately updates the variables in the order of (y, x, λ), which follows from [23]. The
+increasing sequence of penalty parameters ρk and the dual update are responsible for continuously
+enforcing the constraints. The particular choice of dual step sizes γk in Algorithm 1 ensures that
+the difference between the dual variables λk and λk+1 remains bounded, which is crucial for the
+convergence analysis.
+Thanks to the careful choice of the penalty parameter and step size, we establish the following key
+lemma, which ensures that the difference between successive dual variables, ∥λk+1 − λk ∥, can be
+effectively controlled.
+
+
+                                                      6
+                                                                                K
+Lemma 3.1. Let Assumptions 3.1 hold. Suppose the sequence {xk , yk , λk }k=1 is generated by the
+Algorithm 1. The following inequality holds
+                                                γ0 π 2
+                                ∥λk+1 ∥ ≤              ∥Ax0 − y0 ∥ = λmax .                       (18)
+                                                  6
+Moreover we have that
+                                         γk+1
+                      ∥λk+1 − λk ∥ ≤          (ℓh + λmax ) + γk+1 σA ∥xk+1 − xk ∥.                (19)
+                                          ρk
+
+Proof of Lemma 3.1. We first show that λk is bounded. By step 5 in Algorithm 1, we have
+                k+1
+                X                        ∞
+                                         X
+    ∥λk+1 ∥ ≤         γl ∥Axl − yl ∥ ≤         γl ∥Axl − yl ∥
+                l=1                      l=1
+                                          ∞
+                                                                                                  (20)
+                                    2
+                                         X              1           γ0 π 2
+            ≤ γ0 ∥Ax0 − y0 ∥ log 2                    2
+                                                                  ≤        ∥Ax0 − y0 ∥ = λmax ,
+                                               (l + 1) log(l + 2)     6
+                                         l=1
+
+                                                                                 π2
+                                                                   P∞      1
+where the last inequality utilize that log(l + 2) > 1 for l ≥ 1 and l=1 (l+1)2 = 6 . Again using
+
+step 5 in Algorithm 1, one can bounds the difference between λk+1 and λk :
+∥λk+1 − λk ∥ = γk+1 ∥Axk+1 − yk+1 ∥
+                                        λk                                      λk
+               = γk+1 ∥Axk − yk+1 −        ∥ + γk+1 ∥A∥op ∥xk+1 − xk ∥ + γk+1 ∥ ∥
+                                        ρk                                      ρk
+                                  λk                  λk                                      λk
+               ≤ γk+1 ∥(Axk −        − prox h (Axk −     ))∥ + γk+1 σA ∥xk+1 − xk ∥ + γk+1 ∥ ∥
+                                  ρk        ρk        ρk                                      ρk
+                   γk+1
+               ≤        (ℓh + λmax ) + γk+1 σA ∥xk+1 − xk ∥,
+                    ρk
+                                                                                               (21)
+where the first inequality uses ∥A∥op ≤ σA from Assumption 3.1 and the update rule of yk+1 in (14),
+the second inequality follows from (9) and (20). The proof is completed.
+
+
+
+Now we provide the main convergence result of our algorithm ARADMM. In particular, we show
+that under certain assumptions, the ARADMM can achieve a oracle complexity of O(ϵ−3 ).
+                                                                                    K
+Theorem 3.1. Suppose that Assumptions 3.1 hold. Let the sequence {xk , yk , λk }k=1 be generated by
+Algorithm 1. Let us denote λ̄k = λk−1 − ρk−1 (Axk − yk ), ρk = cρ k 1/3 and τk = cτ k −1/3 , where
+cτ , cρ satisfy
+                                       1 1         1
+                             cτ ≤ min{ , ,              2 }, cρ ≥ 1,                           (22)
+                                      C M 16cγ α2 σA
+                                         2
+where C := (αLp + ζ)G + α(ℓ∇f + σA         ), M := α2 (ℓ∇f + σA
+                                                              2
+                                                                ) + 2Gβ, and G, α, β are given in
+(5) and Lemma A.2, Lp , ζ are defined in Lemma A.1. Then for any given positive integer K > 2,
+there exists κ ∈ [⌈K/2⌉, K] such that
+                                           √
+                                         8 G
+   ∥PTxκ M (−A∗ λ̄κ ) + gradf (xκ )∥ ≤ √ (K + 1)−1/3 ,
+                                            cτ
+                                                √
+                                         4σA α G
+                   dist(−λ̄κ , ∂h(yκ )) ≤ √       (K + 1)−1/3 ,
+                                               cτ
+                                                p                  2(ℓh + λmax )
+                         ∥Axκ − yκ ∥ ≤ 8σA α cτ G(K − 2)−2/3 +                   (K − 2)−1/3 .
+                                                                        cρ
+                                                                                             (23)
+where G is a constant given in the proof.
+
+Theorem 3.1 establishes that, given ϵ > 0, our algorithm achieves an iteration complexity of O(ϵ−3 ).
+Since Algorithm 1 is a single-loop method that requires only one gradient evaluation of f , one
+
+
+                                                       7
+    10 3                                                   10 3                                                      10 3                                                  10 3
+
+
+    10 2                                                        2                                                    10 2                                                       2
+                                                           10                                                                                                              10
+
+    10 1                                                                                                             10 1
+                                                           10 1                                                                                                            10 1
+         0                                                                                                                0
+    10                                                                                                               10
+
+                  SOC                                      10 0                                                                                                            10 0
+         -1
+                                                                         SOC                                              -1
+                                                                                                                                   SOC                                                   SOC
+    10                                                                                                               10
+                  MADMM                                         -1       MADMM                                                     MADMM                                                 MADMM
+                                                           10                                                                                                              10 -1
+    10 -2         RADMM                                                  RADMM                                       10 -2         RADMM                                                 RADMM
+    10 -3
+                  ARADMM                                   10 -2         ARADMM                                      10 -3
+                                                                                                                                   ARADMM                                  10 -2         ARADMM
+                  OADMM                                                  OADMM                                                     OADMM                                                 OADMM
+    10 -4                                                  10 -3                                                     10 -4                                                 10 -3
+      10 -20       10 -15   10 -10   10 -5   10 0   10 5     10 -20      10 -15   10 -10   10 -5   10 0   10 5         10 -20      10 -15   10 -10   10 -5   10 0   10 5     10 -20      10 -15   10 -10   10 -5   10 0    10 5
+
+
+
+
+         3                                                      3                                                         3                                                     3
+    10                                                     10                                                        10                                                    10
+
+
+    10 2                                                                                                             10 2
+                                                           10 2                                                                                                            10 2
+
+         1                                                                                                                1
+    10                                                                                                               10
+                                                           10 1                                                                                                            10 1
+
+    10 0                                                                                                             10 0
+                                                           10 0                                                                                                            10 0
+    10 -1         SOC                                                    SOC                                         10 -1         SOC                                                   SOC
+                  MADMM                                    10 -1         MADMM                                                     MADMM                                   10 -1         MADMM
+    10 -2                                                                                                            10 -2
+                  RADMM                                                  RADMM                                                     RADMM                                                 RADMM
+                                                                -2                                                                                                              -2
+    10 -3         ARADMM                                   10
+                                                                         ARADMM                                      10 -3         ARADMM                                  10            ARADMM
+                  OADMM                                                  OADMM                                                     OADMM                                                 OADMM
+    10 -4                                                  10 -3                                                     10 -4                                                 10 -3
+              0    100      200      300     400    500              0    100     200      300     400    500                  0    100     200      300     400    500              0    100     200      300     400     500
+
+
+
+
+          (a) n = 400, p = 50                               (b) n = 400, p = 100                                           (c) n = 800, p = 50                              (d) n = 800, p = 100
+Figure 1: Comparison with ADMM-type methods for solving (24) with different (n, p), m = n and
+µ = 0.01.
+
+
+computation of the proximal operator of h and retraction operator per iteration—both of which are
+computationally inexpensive—its overall operation complexity is of the same order as its iteration
+complexity.
+We would like to clarify that this condition in (22) is not essential. For example, since τk = cτ k −1/3 ,
+the condition on cτ is essentially imposed to ensure that τk satisfies the required bound. This condition
+can always be satisfied after a sufficiently large number of iterations without requiring cτ . That is, for
+any cτ , there exists an integer k0 > 0 such that for all k > k0 , τk satisfies the condition.
+
+4                 Applications and Numerical Experiments
+In this section, we investigate the numerical performance of the proposed algorithm and report
+comparative results with existing methods. All experiments are performed in MATLAB R2023b on a
+64-bit laptop equipped with Intel i9-13900HX CPU and 32.0 GB RAM. We denote the final objective
+values as “obj” and report the CPU time in seconds. All the results are averaged across 10 repeated
+experiments with random initializations.
+
+4.1               Sparse Principal Component Analysis
+
+Sparse principal component analysis [28, 29] is a cornerstone technique for high-dimensional data
+analysis, identifying principal components with sparse loadings. Given a data matrix A ∈ Rm×n , the
+problem of recovering the top p (p < min{m, n}) sparse loading vectors is formulated as:
+                                                           1
+                                             min F (X) := − Tr(X ⊤ A⊤ AX) + µ∥X∥1 , s.t. X ∈ St(n, p),                                                                                                                    (24)
+                                              X            2
+where µ > 0 is a regularization parameter, Tr(X) denotes the trace of matrix X and St(n, p) =
+{X ∈ Rn×p : X ⊤ X = Ip } is the Stiefel manifold.
+We evaluate our proposed Algorithm 1 to solve (24) and compare it with four ADMM-type methods:
+SOC [33], MADMM [31], RADMM [35] and OADMM [49]. For ARADMM, we set γ0 = cγ = 50,
+ρ0 = 5, cρ = 1 and cτ = 0.2. For OADMM, we set ξ = 0.1 and other parameters are the same
+as their originals. For the other three algorithms, we follow the same settings as [35], where the
+parameters are optimized through grid searches. All algorithms use identical random initializations
+and terminate when |F (Xk+1 ) − F (Xk )| ≤ 10−8 or after 500 iterations. The data matrix A ∈ Rm×n
+is generated randomly and the entries follow the standard Gaussian distribution. Figure 1 shows the
+objective value versus iterations and CPU time, where f ∗ is the minimum value across all methods.
+ARADMM achieves significantly lower objective values and converges faster than other ADMM.
+We also compare ARADMM with the Riemannian subgradient method (RSG) [14, 36] and the
+accelerated manifold proximal gradient method (AManPG) [24]. We set the step size ηk ≡ 0.005
+
+
+                                                                                                                 8
+             Table 2: Comparison with RSG and AManPG for solving (24) with µ = 0.01.
+                 Settings          RSG           AManPG             ARADMM
+                  (n, m, p)        Obj       CPU           Obj      CPU           Obj         CPU
+                (300, 20, 8)      -3.9517    0.7970    -4.2671     0.8555     -4.4071         0.4264
+               (400, 30, 10)      -5.5595    1.1105    -5.8129     1.0796     -6.0378         0.5383
+               (500, 40, 12)      -7.1168    1.9584    -7.3048     1.3820     -7.6569         0.6888
+               (600, 50, 14)      -7.2259    2.5911    -7.4608     1.7482     -7.9029         0.8701
+
+
+Table 3: Comparison with ALM-type methods for solving (24). Here “Spa” denotes the sparsity level,
+defined as the proportion of entries with a magnitude less than 10−4 .
+       Settings                   ALMSSN                     ALMSRTR                          ARADMM
+      (n, m, p, µ)        Obj        CPU      Spa      Obj       CPU        Spa         Obj       CPU     Spa
+  (1500, 20, 8, 0.5)    6.0212      1.6349   93.10    4.0169     1.2679   98.38     3.9552       0.9417   99.93
+ (2000, 40, 10, 0.6)    8.9390      2.7063   94.03    5.9553     1.9281   99.85     5.9190       1.3272   99.95
+ (2500, 60, 12, 0.8)    9.4527      2.9387   99.61    9.5296     3.6644   99.95     9.4747       1.8394   99.96
+  (3000, 80, 15, 1)     15.7085     4.7114   94.65    14.8418    4.4791   99.96     14.8470      2.2669   99.97
+
+
+for RSG, while the code of AManPG is provided by [25]. For ARADMM, we set γ0 = cγ = 103 ,
+ρ0 = 102 , cρ = 1 and cτ = 10−4 . The termination rules are the KKT conditions with an accuracy
+tolerance of 10−8 . Table 2 shows that ARADMM consistently achieves lower objective values at a
+significantly faster rate than RSG and AManPG, demonstrating both efficiency and solution quality.
+Finally, we compare with two ALM-type algorithms: ALMSSN [55] and ALMSRTR [51], which
+use a semismooth Newton method and a Riemannian trust region method, respectively, to solve the
+augmented Lagrangian subproblem on manifolds. The codes for these algorithms are obtained from
+related work. The parameters for ARADMM and the termination rules follow the same settings as in
+above experiments. From Table 3, we can see that ARADMM generates sparse solutions faster than
+ALMSSN and ALMSRTR, especially when µ is large.
+
+4.2    Regularized Linear Classifier Over Sphere Manifold
+
+Consider a classification task involving training pairs {ai , bi }N                 m
+                                                                  i=1 , where ai ∈ R and bi ∈ {−1, 1}
+for all i ∈ [N ]. The objective is to estimate a linear classifier parameter x on the sphere manifold
+Sm−1 := {x ∈ Rm : x⊤ x = 1} that minimizes a smooth nonconvex loss [54, 52] with ℓ1 -
+regularization:
+                                   N                              2
+                                  X                   1
+                           min          1−                              + µ∥x∥1 ,                (25)
+                         x∈Sm−1
+                                  i=1
+                                             1 + exp(−bi x⊤ ai )
+For data generation, the true parameter x is sampled from N (0, Im ). and projected onto S m−1 . The
+                                                                                ⊤
+features {ai }N
+              i=1 are sampled independently and the labels bi are set to 1 if x ai + ϵi > 0, where
+noise ϵi ∼ N (0, σ 2 ), and -1, otherwise. All algorithms use the identical random initialization and
+terminate when |F (Xk+1 ) − F (Xk )| ≤ 10−8 or after 500 iterations, with µ = 0.2 fixed in (25).
+We set γ0 = ρ0 = cγ = 100, cρ = 1 and cτ = 0.05 for ARADMM, and use the same settings as in
+the SPCA experiments for OADMM. For the other methods, we set penalty parameter ρ = 150 and
+step size η = 0.01. From Table 4, we can see that ARADMM and MADMM quickly decrease the
+objective value, whereas both ARADMM and SOC achieve a lower objective value of the outputs.
+Moreover, ARADMM is more advantageous than existing methods in more challenging scenarios. In
+short, ARADMM is more efficient in terms of the CPU time and objective value for test instances.
+
+4.3    Robust Subspace Recovery and Dual Principal Component Pursuit
+
+Robust subspace recovery (RSR) [34, 40] addresses the challenge of fitting a linear subspace to data
+corrupted by outliers. Given a data set Y = [X , O]Γ ∈ Rn×(p1 +p2 ) , where columns of X ∈ Rn×p1
+span a d-dimensional inlier subspace S, columns of O ∈ Rn×p2 represent outliers without a linear
+
+
+                                                       9
+                         Table 4: Comparison with ADMM-type methods for solving (25).
+      Settings                   SOC               MADMM                 RADMM              OADMM            ARADMM
+             2
+     (m, n, σ )            Obj          CPU      Obj       CPU         Obj     CPU        Obj     CPU       Obj      CPU
+  (200, 1000, 1)         0.7004    1.1009       0.7340    0.0729      0.7340   0.0876    0.7282   0.1024   0.7370   0.0507
+  (400, 5000, 5)         0.6877    2.2876       0.8267    0.1701      0.8267   0.1864    0.7288   0.2799   0.6875   0.1073
+ (600, 10000, 10)        0.6469     7.8231      0.9216    0.6692      0.9216   0.7153    0.6665   1.0664   0.6464   0.4197
+ (800, 20000, 50)        0.6606    30.7367      1.0398    2.2673      1.0396   2.7062    0.6871   2.7062   0.6602   1.4167
+
+
+                         Table 5: Comparison with ADMM-type methods for solving (27).
+        Settings                        SOC                 MADMM                       RADMM              ARADMM
+ p       (n, p1 , p2 )            obj         CPU          obj         CPU         obj          CPU        obj      CPU
+ 4     (30, 100, 500)        286.5284         1.4835     286.4820     0.7677    286.4599     0.0486     286.3336    0.0057
+       (40, 125, 750)        363.2060         2.6384     363.1336     1.4823    363.0977     0.0136     362.8826    0.0119
+      (50, 150, 1000)        423.6242         2.7054     423.5769     2.3196    423.5352     0.0378     423.2783    0.0136
+ 6     (30, 100, 500)        431.2076         2.4063     431.1518     1.4842    431.1275     0.0160     431.0405    0.0089
+       (40, 125, 750)        542.7145         2.8961     542.6425     0.7155    542.5957     0.0540     542.4900    0.0112
+      (50, 150, 1000)        637.8058         2.6239     637.7484     0.7584    637.6906     0.0972     637.3598    0.0176
+
+
+structure, and Γ ∈ R(p1 +p2 )×(p1 +p2 ) is an unknown permutation matrix, the goal is to recover S or
+cluster the points into inliers and outliers. Dual principal component pursuit (DPCP) [44, 56] is a
+recently proposed approach to RSR that seeks a hyperplane containing all inliers via the nonconvex
+nonsmooth optimization:
+                                    minn ∥Y ⊤ x∥1 , s.t. ∥x∥2 = 1.                               (26)
+                                               x∈R
+Here Y ∈ Rn×p is a given matrix. In [44, 56] it is shown that solving (26) yields a vector orthogonal
+to S, provided that outliers p2 is at most of the order of O(p21 ). For known d, one can recover S as
+the intersection of the p := n − d orthogonal hyperplanes containing X , which amounts to solve the
+following matrix optimization problem:
+                                        min     F (X) := ∥Y ⊤ X∥1 , s.t. X ⊤ X = Ip .                                  (27)
+                                    X∈Rn×p
+
+We focus on the DPCP formulation (27) of the RSR problem, and compare our ARADMM with
+SOC [33], MADMM [31] and RADMM [35]. For ARADMM, we set cρ = 1, γ0 = 700, ρ0 = 5,
+cτ = 10−2 and cγ = 0.6. The codes of other methods are provided by [35], where we set the stepsize
+η = 10−5 . All methods terminate when |F (Xk+1 ) − F (Xk )| ≤ 10−6 or after 5000 iterations. Table
+5 shows that, for all cases, ARADMM consistently achieves lower objective values and very shorter
+computation times than SOC, MADMM and RADMM. This efficiency is due to: ARADMM has
+a cheap per-iteration complexity, where all steps have closed-form solutions; the adaptive penalty
+parameter ρk and the dual step size γk dynamically balance the enforcement of constraints with the
+convergence of the algorithm in an effective manner. More numerical results see Appendix C.
+
+5    Conclusion
+Our work introduces an adaptive Riemannian ADMM (ARADMM) that, for the first time, solves
+composite optimization on compact manifolds with a nonsmooth regularizer without any smoothing,
+while requiring only one Riemannian gradient evaluation and one proximal update per iteration. By
+dynamically tuning both stepsizes and penalty parameters—and carefully relating dual increments
+to primal changes—we prove that ARADMM attains the optimal O(ϵ−3 ) iteration complexity for
+finding an ϵ-approximate KKT point, matching the best-known guarantees of smoothing-based
+methods at a far lower per-iteration cost. Extensive experiments on sparse PCA and robust subspace
+recovery confirm that our adaptive scheme converges faster and yields higher-quality solutions than
+existing Riemannian ADMM variants.
+Limitations:While ARADMM demonstrates strong theoretical guarantees and practical performance,
+our current analysis is limited to a general nonconvex nonsmooth setting without leveraging specific
+structural properties such as the Kurdyka–Łojasiewicz (KL) inequality, which could potentially yield
+sharper convergence rates.
+
+
+                                                                 10
+References
+ [1] P.-A. Absil, R. Mahony, and R. Sepulchre. Optimization Algorithms on Matrix Manifolds.
+     Princeton University Press, Princeton, NJ, 2008.
+ [2] Glaydston C Bento, Orizon P Ferreira, and Jefferson G Melo. Iteration-complexity of gradient,
+     subgradient and proximal point methods on Riemannian manifolds. Journal of Optimization
+     Theory and Applications, 173(2):548–562, 2017.
+ [3] Axel Böhm and Stephen J Wright. Variable smoothing for weakly convex composite functions.
+     Journal of Optimization Theory and Applications, 188(3):628–649, 2021.
+ [4] Radu Ioan Boţ and Dang-Khoa Nguyen. The proximal alternating direction method of multi-
+     pliers in the nonconvex setting: convergence analysis and rates. Mathematics of Operations
+     Research, 45(2):682–712, 2020.
+ [5] Nicolas Boumal. An introduction to optimization on smooth manifolds. Cambridge University
+     Press, Cambridge, England, 2023.
+ [6] Nicolas Boumal, P-A Absil, and Coralia Cartis. Global rates of convergence for nonconvex
+     optimization on manifolds. IMA Journal of Numerical Analysis, 39(1):1–33, 2019.
+ [7] Samuel Burer and Renato DC Monteiro. A nonlinear programming algorithm for solving
+     semidefinite programs via low-rank factorization. Mathematical Programming, 95(2):329–357,
+     2003.
+ [8] Yair Carmon, John C Duchi, Oliver Hinder, and Aaron Sidford. Accelerated methods for
+     nonconvex optimization. SIAM Journal on Optimization, 28(2):1751–1772, 2018.
+ [9] Shixiang Chen, Shiqian Ma, Anthony Man-Cho So, and Tong Zhang. Proximal gradient
+     method for nonsmooth optimization over the Stiefel manifold. SIAM Journal on Optimization,
+     30(1):210–239, 2020.
+[10] Glaydston de Carvalho Bento, João Xavier da Cruz Neto, and Paulo Roberto Oliveira. A new
+     approach to the proximal point method: convergence on general Riemannian manifolds. Journal
+     of Optimization Theory and Applications, 168(3):743–755, 2016.
+[11] Kangkang Deng, Jiang Hu, Jiayuan Wu, and Zaiwen Wen. Oracle complexities of augmented
+     lagrangian methods for nonsmooth manifold optimization. arXiv preprint arXiv:2404.05121,
+     2024.
+[12] Kangkang Deng and Zheng Peng. A manifold inexact augmented lagrangian method for
+     nonsmooth optimization on riemannian submanifolds in euclidean space. IMA Journal of
+     Numerical Analysis, 43(3):1653–1684, 2023.
+[13] Lahcen El Bourkhissi, Ion Necoara, and Panagiotis Patrinos. Linearized admm for nonsmooth
+     nonconvex optimization with nonlinear equality constraints. In 2023 62nd IEEE Conference on
+     Decision and Control (CDC), pages 7312–7317. IEEE, 2023.
+[14] OP Ferreira and PR Oliveira. Subgradient algorithm on Riemannian manifolds. Journal of
+     Optimization Theory and Applications, 97(1):93–104, 1998.
+[15] OP Ferreira and PR Oliveira. Proximal point algorithm on Riemannian manifolds. Optimization,
+     51(2):257–270, 2002.
+[16] Orizon P Ferreira, Mauricio Silva Louzeiro, and Leandro F Prudente. Iteration-complexity of
+     the subgradient method on riemannian manifolds with lower bounded curvature. Optimization,
+     68(4):713–729, 2019.
+[17] Saeed Ghadimi and Guanghui Lan. Accelerated gradient methods for nonconvex nonlinear and
+     stochastic programming. Mathematical Programming, 156(1-2):59–99, 2016.
+[18] Ke Guo, DR Han, and Ting-Ting Wu. Convergence of alternating direction method for minimiz-
+     ing sum of two nonconvex functions with linear constraints. International Journal of Computer
+     Mathematics, 94(8):1653–1669, 2017.
+
+
+                                               11
+[19] Le Thi Khanh Hien and Dimitri Papadimitriou. An inertial admm for a class of nonconvex
+     composite optimization with nonlinear coupling constraints. Journal of Global Optimization,
+     89(4):927–948, 2024.
+
+[20] Le Thi Khanh Hien and Dimitri Papadimitriou. Multiblock admm for nonsmooth nonconvex
+     optimization with nonlinear coupling constraints. Optimization, pages 1–26, 2024.
+
+[21] Le Thi Khanh Hien, Duy Nhat Phan, and Nicolas Gillis. Inertial alternating direction method
+     of multipliers for non-convex non-smooth optimization. Computational Optimization and
+     Applications, 83(1):247–285, 2022.
+
+[22] Jiang Hu, Xin Liu, Zai-Wen Wen, and Ya-Xiang Yuan. A brief introduction to manifold
+     optimization. Journal of the Operations Research Society of China, 8(2):199–248, 2020.
+
+[23] Feihu Huang, Songcan Chen, and Heng Huang. Faster stochastic alternating direction method
+     of multipliers for nonconvex optimization. In International conference on machine learning,
+     pages 2839–2848. PMLR, 2019.
+
+[24] Wen Huang and Ke Wei. An extension of fast iterative shrinkage-thresholding algorithm to
+     riemannian optimization for sparse principal component analysis. Numerical Linear Algebra
+     with Applications, 29(1):e2409, 2022.
+
+[25] Wen Huang and Ke Wei. Riemannian proximal gradient methods. Mathematical Programming,
+     194(1):371–413, 2022.
+
+[26] Wen Huang and Ke Wei. An inexact Riemannian proximal gradient method. Computational
+     Optimization and Applications, 85(1):1–32, 2023.
+
+[27] Bo Jiang, Xiang Meng, Zaiwen Wen, and Xiaojun Chen. An exact penalty approach for optimiza-
+     tion with nonnegative orthogonality constraints. Mathematical Programming, 198(1):855–897,
+     2023.
+
+[28] Ian T Jolliffe, Nickolay T Trendafilov, and Mudassir Uddin. A modified principal component
+     technique based on the LASSO. Journal of computational and Graphical Statistics, 12(3):531–
+     547, 2003.
+
+[29] Michel Journée, Yurii Nesterov, Peter Richtárik, and Rodolphe Sepulchre. Generalized power
+     method for sparse principal component analysis. Journal of Machine Learning Research,
+     11(2):517–553, 2010.
+
+[30] Weiwei Kong, Jefferson G Melo, and Renato DC Monteiro. Complexity of a quadratic penalty
+     accelerated inexact proximal point method for solving linearly constrained nonconvex composite
+     programs. SIAM Journal on Optimization, 29(4):2566–2593, 2019.
+
+[31] Artiom Kovnatsky, Klaus Glashoff, and Michael M Bronstein. Madmm: a generic algorithm
+     for non-smooth optimization on manifolds. In Computer Vision–ECCV 2016: 14th European
+     Conference, Amsterdam, The Netherlands, October 11-14, 2016, Proceedings, Part V 14, pages
+     680–696. Springer, 2016.
+
+[32] Rongjie Lai and Stanley Osher. A splitting method for orthogonality constrained problems.
+     Journal of Scientific Computing, 58(2):431–449, 2014.
+
+[33] Rongjie Lai, Zaiwen Wen, Wotao Yin, Xianfeng Gu, and Lok Ming Lui. Folding-free global
+     conformal mapping for genus-0 surfaces by harmonic energy minimization. Journal of Scientific
+     Computing, 58(3):705–725, 2014.
+
+[34] Gilad Lerman, Michael B McCoy, Joel A Tropp, and Teng Zhang. Robust computation of linear
+     models by convex relaxation. Foundations of Computational Mathematics, 15(2):363–410,
+     2015.
+
+[35] Jiaxiang Li, Shiqian Ma, and Tejes Srivastava. A Riemannian alternating direction method of
+     multipliers. Mathematics of Operations Research, 0(0):1–21, 2024.
+
+
+                                                12
+[36] Xiao Li, Shixiang Chen, Zengde Deng, Qing Qu, Zhihui Zhu, and Anthony Man-Cho So.
+     Weakly convex optimization over Stiefel manifold using Riemannian subgradient-type methods.
+     SIAM Journal on Optimization, 31(3):1605–1634, 2021.
+
+[37] Zichong Li, Pin-Yu Chen, Sijia Liu, Songtao Lu, and Yangyang Xu. Rate-improved inexact
+     augmented Lagrangian method for constrained nonconvex optimization. In International
+     Conference on Artificial Intelligence and Statistics, pages 2170–2178. PMLR, 2021.
+
+[38] Qihang Lin, Runchao Ma, and Yangyang Xu. Inexact proximal-point penalty methods for
+     constrained non-convex optimization. arXiv preprint arXiv:1908.11518, 2019.
+
+[39] Zhaosong Lu, Sanyou Mei, and Yifeng Xiao. Variance-reduced first-order methods for deter-
+     ministically constrained stochastic nonconvex optimization with strong convergence guarantees.
+     arXiv preprint arXiv:2409.09906, 2024.
+
+[40] Tyler Maunu, Teng Zhang, and Gilad Lerman. A well-tempered landscape for non-convex
+     robust subspace recovery. Journal of Machine Learning Research, 20(1):1348–1406, 2019.
+
+[41] Zheng Peng, Weihe Wu, Jiang Hu, and Kangkang Deng. Riemannian smoothing gradient
+     type algorithms for nonsmooth optimization problem on compact Riemannian submanifold
+     embedded in Euclidean space. Applied Mathematics & Optimization, 88(3):1–32, 2023.
+
+[42] Mehmet Fatih Sahin, Armin Eftekhari, Ahmet Alacaoglu, Fabian Latorre Gómez, and Volkan
+     Cevher. An inexact augmented Lagrangian framework for nonconvex optimization with nonlin-
+     ear constraints. In Proceedings of NeurIPS 2019, pages 13966–13978, 2019.
+
+[43] Hiroyuki Sato. Riemannian optimization and its applications. Springer Cham, Cham, 2021.
+
+[44] Manolis C. Tsakiris and René Vidal. Dual principal component pursuit. Journal of Machine
+     Learning Research, 19(1):684–732, 2018.
+
+[45] Yifei Wang, Kangkang Deng, Haoyang Liu, and Zaiwen Wen. A decomposition augmented
+     Lagrangian method for low-rank semidefinite programming. SIAM Journal on Optimization,
+     33(3):1361–1390, 2023.
+
+[46] Yu Wang, Wotao Yin, and Jinshan Zeng. Global convergence of ADMM in nonconvex nons-
+     mooth optimization. Journal of Scientific Computing, 78(1):29–63, 2019.
+
+[47] Meng Xu, Bo Jiang, Ya-Feng Liu, and Anthony Man-Cho So. A Riemannian alternating
+     descent ascent algorithmic framework for nonconvex-linear minimax problems on Riemannian
+     manifolds. arXiv preprint arXiv:2409.19588, 2024.
+
+[48] Meng Xu, Bo Jiang, Ya-Feng Liu, and Anthony Man-Cho So. On the oracle complexity of a
+     Riemannian inexact augmented Lagrangian method for nonsmooth composite problems over
+     riemannian submanifolds. Optimization Letters, pages 1–19, 2025.
+
+[49] Ganzhao Yuan. Admm for nonsmooth composite optimization under orthogonality constraints.
+     arXiv preprint arXiv:2405.15129, 2024.
+
+[50] Ron Zass and Amnon Shashua. Nonnegative sparse PCA. Advances in Neural Information
+     Processing Systems, pages 1561–1568, 2006.
+
+[51] Chenyu Zhang, Rufeng Xiao, Wen Huang, and Rujun Jiang. Riemannian trust region methods
+     for sc 1 minimization. Journal of Scientific Computing, 101(2):32, 2024.
+
+[52] Dewei Zhang and Sam Davanloo Tajbakhsh. Riemannian stochastic variance-reduced cubic
+     regularized newton method for submanifold optimization. Journal of Optimization Theory and
+     Applications, 196(1):324–361, 2023.
+
+[53] Junyu Zhang, Shiqian Ma, and Shuzhong Zhang. Primal-dual optimization algorithms over rie-
+     mannian manifolds: an iteration complexity analysis. Mathematical Programming, 184(1):445–
+     490, 2020.
+
+
+                                                13
+[54] Lei Zhao, Musa Mammadov, and John Yearwood. From convex to nonconvex: a loss function
+     analysis for binary classification. In 2010 IEEE international conference on data mining
+     workshops, pages 1281–1288. IEEE, 2010.
+
+[55] Yuhao Zhou, Chenglong Bao, Chao Ding, and Jun Zhu. A semismooth newton based aug-
+     mented lagrangian method for nonsmooth optimization on matrix manifolds. Mathematical
+     Programming, 201(1):1–61, 2023.
+
+[56] Zhihui Zhu, Yifan Wang, Daniel Robinson, Daniel Naiman, Rene Vidal, and Manolis Tsakiris.
+     Dual principal component pursuit: Improved analysis and efficient algorithms. Advances in
+     Neural Information Processing Systems, pages 2175–2185, 2018.
+
+
+A    Useful lemmas
+
+The following lemma shows that the Lipschitz continuity of gradf (x) can be deduced by the Lipschitz
+continuity of ∇f (x).
+Lemma A.1. Suppose that M is a compact submanifold embedded in the Euclidean space, given
+x, y ∈ M and u ∈ Tx M, the vector transport T is defined as Txy (u) := DRx [ξ](u), where
+y = Rx (ξ). Denote ζ := maxx∈conv(M) ∥D2 Rx (·)∥ and G := maxx∈M ∥∇f (x)∥. Let Lp be the
+Lipschitz constant of PTx M over x ∈ M in sense that for any x, y ∈ M, ξ ∈ Rn ,
+
+                            ∥PTx M (ξ) − PTy M (ξ)∥ ≤ Lp ∥ξ∥∥x − y∥.                           (28)
+
+For a function f with Lipschitz continuous gradient with constant L, i.e., ∥∇f (x) − ∇f (y)∥ ≤
+L∥x − y∥, then we have that
+
+                    ∥gradf (x) − Tyx (gradf (y))∥ ≤ ((αLp + ζ)G + αL)∥ξ∥.                      (29)
+
+Next, we provide the definition of retraction smoothness. This concept plays a crucial role in the
+convergence analysis of the algorithm proposed in the following section.
+Definition A.1. [6, Retraction smooth] A function f : M → R is said to be retraction smooth (short
+to retr-smooth) with constant ℓ and a retraction R, if for ∀ x, y ∈ M it holds that
+                                                             ℓ
+                             f (y) ≤ f (x) + ⟨gradf (x), η⟩ + ∥η∥2 ,                           (30)
+                                                             2
+where η ∈ Tx M and y = Rx (η).
+
+We next demonstrate that Φk (x) is retr-smooth with some constant Lk by Definition A.1. The
+Euclidean gradient ∇Φk (x) has the following form:
+
+                        ∇Φk (x) = ∇f (x) + ρk A∗ (Ax − yk+1 − λk /ρk ).                        (31)
+
+The following lemma provides the essential insight.
+Lemma A.2. Suppose that Assumption 3.1 holds. If cρ ≥ 1, there exists finite M such that Φk is
+retr-smooth in the sense that
+                                                                  M ρk
+                      Φk (Rx (η)) ≤ Φk (x) + ⟨η, gradΦk (x)⟩ +         ∥η∥2                    (32)
+                                                                   2
+for all η ∈ Tx M, where M := α2 (ℓ∇f + σA
+                                        2
+                                          ) + 2Gβ.
+
+
+Proof. By Assumption 3.1, one can easily shows that ∇Φk is Lipschitz continuous with constant
+          2
+ℓ∇f + ρk σA . Since ∇ψk is continuous on the compact manifold M, there exists G > 0 such that
+∥∇ψk (x)∥ ≤ G for all x ∈ M and any k > 0. Then the proof is completed by combining (5) with
+Lemma 2.7 in [6].
+
+
+                                                14
+B    Proof of Section 3.2
+We now give the following descent lemma in term of augmented Lagrangian function.
+                                                                                  K
+Lemma B.1. Suppose that Assumptions 3.1 hold. Let the sequence {xk , yk , λk }k=1 be generated by
+Algorithm 1. Let ρk = cρ k 1/3 and τk = cτ k −1/3 , where cτ satisfies
+                                                1
+                                          cτ ≤      , cρ ≥ 1                                 (33)
+                                                M
+where M is defined in Lemma 3.1 and G, α, β are defined in Lemma A.2. Then
+             Lρk+1 (xk+1 , yk+1 , λk+1 ) − Lρk (xk , yk , λk )
+                                    !
+                  1     c3ρ    1                      2   τk                                 (34)
+           ≤         +       2    2   ∥λk+1 − λk ∥ − ∥gradx Lρk (xk , yk+1 , λk ) ∥2 .
+               γk+1      3 γk+1 ρk                         2
+
+Proof. By the step 2 in Algorithm 1, we have
+                                 Lρk (xk , yk+1 , λk ) ≤ Lρk (xk , yk , λk ).                      (35)
+It follows from (15) and Lemma A.2 that
+                                                                         M ρk τk2
+       Φk (xk+1 ) ≤ Φk (xk ) + ⟨gradΦk (xk ), −τk gradΦk (xk )⟩ +                 ∥gradΦk (xk )∥2
+                                                                             2                     (36)
+                                 τk
+                  ≤ Φk (xk ) − ∥gradΦk (xk )∥2 ,
+                                 2
+where the second inequality uses τk ≤ M1ρk . This is due to the fact that ρk = cρ k 1/3 and cτ satisfies
+(22). Therefore, we have from the definition of Φk in Algorithm 1 that
+                                                              τk
+           Lρk (xk+1 , yk+1 , λk ) ≤ Lρk (xk , yk+1 , λk ) − ∥gradx Lρk (xk , yk+1 , λk ) ∥2       (37)
+                                                              2
+For the dual variable, it follows from (12) that
+                                                                         1                2
+             Lρk (xk+1 , yk+1 , λk+1 ) − Lρk (xk+1 , yk+1 , λk ) =            ∥λk+1 − λk ∥ .       (38)
+                                                                      γk+1
+Combining (35), (37) and (38), we have
+   Lρk+1 (xk+1 , yk+1 , λk+1 ) − Lρk (xk , yk , λk )
+≤Lρk+1 (xk+1 , yk+1 , λk+1 ) − Lρk (xk+1 , yk+1 , λk+1 ) + Lρk (xk+1 , yk+1 , λk+1 ) − Lρk (xk , yk , λk )
+  ρk+1 − ρk                             1               2   τk
+≤             ∥Axk+1 − yk+1 ∥2 +            ∥λk+1 − λk ∥ − ∥gradx Lρk (xk , yk+1 , λk ) ∥2
+       2                             γk+1                   2
+  ρk+1 − ρk                        1                2   τ k
+≤      2      ∥λk+1 − λk ∥2 +          ∥λk+1 − λk ∥ − ∥gradx Lρk (xk , yk+1 , λk ) ∥2 ,
+     2γk+1                       γk+1                    2
+                                                                                                  (39)
+where the last inequality uses (12). Now we bound the first term. Consider p(x) = x1/3 , it follows
+from the first order characterization that p(x + 1) ≤ p(x) + p′ (x) = x1/3 + 13 x−2/3 . Then we have
+that
+                                                             cρ          c3ρ 1
+                      ρk+1 − ρk = cρ ((k + 1)1/3 − k 1/3 ) ≤ k −2/3 =           .
+                                                              3           3 ρ2k
+Plugging this into (39) completes the proof.
+                                                                                  K
+Lemma B.2. Suppose that Assumptions 3.1 hold. Let the sequence {xk , yk , λk }k=1 be generated by
+Algorithm 1. Let us denote λ̄k = λk−1 − ρk−1 (Axk − yk ), ρk = cρ k 1/3 and τk = cτ k −1/3 , where
+cτ and cρ satisfies
+                                               1 1
+                                    cτ ≤ min{ , }, cρ ≥ 1.                                    (40)
+                                              C M
+where C is defined in the proof and M is given in Lemma A.2. Then
+ ∥PTxk M (−A∗ λ̄k ) + gradf (xk )∥ ≤ 2∥gradLρk−1 (xk−1 , yk , λk−1 ) ∥,                       (41)
+                 dist(−λ̄k , ∂h(yk )) ≤ σA α∥gradLρk−1 (xk−1 , yk , λk−1 ) ∥,                  (42)
+                                        ℓh + λmax
+                       ∥Axk − yk ∥ ≤              + σA ατk−1 ∥gradLρk−1 (xk−1 , yk , λk−1 ) ∥. (43)
+                                           ρk−1
+
+                                                  15
+Proof of Lemma B.2. It follows from the formulas of λ̄k and Lρk−1 (xk , yk , λk−1 ) that
+                                                                                    
+                                                                              λk−1
+        gradx Lρk−1 (xk , yk , λk−1 ) = PTxk M ∇f (xk ) + ρk−1 A∗ (Axk − yk −      )
+                                                                              ρk−1                   (44)
+                                                           ∗
+                                                               
+                                      = PTxk M ∇f (xk ) − A λ̄k .
+
+                                                                                       2
+Since that ∇x Lρk−1 (xk , yk , λk−1 ) is Lipscitz continuous with constant ℓ∇f + ρk−1 σA , it follows
+from Lemma A.1 that gradx Lρk−1 (xk−1 , yk , λk−1 ) is Lipschitz continuous with
+
+                                                         2
+                         ℓk = (αLp + ζ)G + α(ℓ∇f + ρk−1 σA ) ≤ Cρk−1 ,
+                                 2
+where C := (αLp + ζ)G + α(ℓ∇f + σA ), which is due to ρk−1 ≥ 1.
+
+  ∥PTxk M ∇f (xk ) − A∗ λ̄k ∥ = ∥gradx Lρk−1 (xk , yk , λk−1 ) ∥
+                           
+
+≤∥Txxk−1
+      k
+         gradx Lρk−1 (xk−1 , yk , λk−1 ) ∥ + ∥gradx Lρk−1 (xk , yk , λk−1 ) − Txxk−1
+                                                                                  k
+                                                                                     gradx Lρk−1 (xk−1 , yk , λk−1 ) ∥
+≤∥gradx Lρk−1 (xk−1 , yk , λk−1 ) ∥ + Cρk−1 ∥τk−1 gradx Lρk−1 (xk−1 , yk , λk−1 ) ∥
+≤2∥gradx Lρk−1 (xk−1 , yk , λk−1 ) ∥,
+
+where the second inequality follows from Lemma A.1 and the fact that T is isometric, the last
+inequality uses τk−1 ≤ Cρ1k−1 by the condition for cτ . It follows from (14) that
+
+                             0 ∈ λk−1 − ρk−1 (Axk−1 − yk ) + ∂h(yk ).
+
+By the definition of λ̄k , we have that
+
+                dist(−λ̄k , ∂h(yk )) = ρk−1 σA ∥xk − xk−1 ∥
+                                     ≤ σA αρk−1 τk−1 ∥gradx Lρk−1 (xk−1 , yk , λk−1 ) ∥
+                                     ≤ σA α∥gradx Lρk−1 (xk−1 , yk , λk−1 ) ∥,
+
+where the first inequality uses (5), the second inequality follows τk ≤ 1/Lk ≤ 1/ρk , which is implied
+by (36). For (43), it follows that
+
+                               1
+              ∥Axk − yk ∥ =      ∥λk − λk−1 ∥
+                              γk
+                              ℓh + λmax
+                            ≤           + σA ∥xk − xk−1 ∥
+                                 ρk−1
+                              ℓh + λmax
+                            ≤           + σA ατk−1 ∥gradx Lρk−1 (xk−1 , yk , λk−1 ) ∥,
+                                 ρk−1
+
+where the first inequality uses (19), the second inequality follows (5). The proof is completed.
+
+
+
+                                                                                      K
+Theorem B.1. Suppose that Assumptions 3.1 hold. Let the sequence {xk , yk , λk }k=1 be generated
+by Algorithm 1. Let ρk = cρ k 1/3 and τk = cτ k −1/3 , where cτ , cρ satisfy
+
+                                            1 1     1
+                              cτ ≤ min{      , ,         2 }, cρ ≥ 1,                                (45)
+                                            C M 16cγ α2 σA
+
+where G, α, β are defined in Lemma A.2. There exists an constant G such that
+
+                               K
+                               X τk
+                                         ∥gradLρk (xk , yk+1 , λk ) ∥2 ≤ G.
+                                     4
+                               k=1
+
+
+                                                     16
+Proof. Combining with Lemmas 3.1 and B.1 yields
+                                                        τk
+  Lρk+1 (xk+1 , yk+1 , λk+1 ) − Lρk (xk , yk , λk ) ≤ − ∥gradx Lρk (xk , yk+1 , λk ) ∥2
+                             !                          2
+                c3ρ               2
+                                2γk+1
+                                                                                     
+         1             1                              2      2    2                2
+  +         +       2                 (ℓ h +   λ max )  + 2γ    σ
+                                                             k+1 A  ∥x k+1 − x k ∥
+      γk+1       3 γk+1  ρ2k     ρ2k
+   τk                                    2γk+1     2c3ρ                         2c3ρ σA
+                                                                                      2
+≤−    ∥gradx Lρk (xk , yk+1 , λk ) ∥2 + ( 2 + 4 )(ℓh + λmax )2 + (2γk+1 σA 2
+                                                                             +          )∥xk+1 − xk ∥2
+   2                                       ρk      3ρk                            ρ2k
+   τk                                    2cγ        1       2 −4/3
+≤ − ∥gradx Lρk (xk , yk+1 , λk ) ∥2 + (           2       +    k   )(ℓh + λmax )2
+   2                                      cρ k log (k + 2) 3cρ
+  + 4γk+1 τk2 α2 σA
+                  2
+                    ∥gradx Lρk (xk , yk+1 , λk ) ∥2
+    τk                                    2cγ         1          2 −4/3
+≤ − ∥gradx Lρk (xk , yk+1 , λk ) ∥2 + (                      +     k     )(ℓh + λmax )2
+     4                                      cρ k log2 (k + 2) 3cρ
+where the third inequality follows from (5) and step 3 in Algorithm 1, and
+                         2γk+1      2c3ρ     2cγ         1        2 −4/3
+                             2   +     4 ≤             2      +      k     ,
+                            ρk      3ρk       cρ k log (k + 2) 3cρ
+                                           1
+the last inequality follows τk ≤ cτ ≤ 16cγ Q 2 σ 2 . Summing over k = 1 to K:
+                                                     A
+K
+X τk
+          ∥gradLρk (xk , yk+1 , λk ) ∥2 ≤ Lρ1 (x1 , y1 , λ1 ) − LρK+1 (xK+1 , yK+1 , λK+1 )
+      4                                   |                        {z                    }
+k=1
+                                                                     a
+                                                                 K
+                                                               2 X                                 K
+                                                2cγ (ℓh + λmax )              1        2(ℓh + λmax )2 X −4/3
+                                            +                               2        +                    k
+                                                        cρ             k log (k + 2)        3cρ
+                                                                   k=1                                k=1
+                                                                   |       {z      }                  | {z }
+                                                                          b                               c
+Now we bound a, b, c, respectively. For a, let us denote ϕk := Lρk (xk , yk , λk ), then we have
+                                                                  ρk
+                     ϕk = f (xk ) + h(yk ) − ⟨λk , Axk − yk ⟩ + ∥Axk − yk ∥2
+                                                                   2
+                        ≥ f (xk ) + h(yk ) − ∥λk ∥∥Axk − yk ∥
+                                              ℓh + λmax                                          (46)
+                        ≥ f∗ + h∗ − λmax (               + σA ∥xk − xk−1 ∥)
+                                                  ρk−1
+                        ≥ f∗ + h∗ − λmax (ℓh + λmax + σA D).
+We let C1 := f∗ + h∗ − λmax (ℓh + λmax + σA D), and obtain a ≤ ϕ1 − C1 . For b, following [42],
+there exists a constant C2 such that
+                                          ∞
+                                         X            1
+                                     b≤             2         ≤ C2 .                             (47)
+                                         k=1
+                                               k log (k + 2)
+                                     P∞
+For c, since 4/3 > 1, the sequence k=1 k −4/3 is convergence, there exists a constant C3 such that
+c ≤ C3 . Combining with those terms, one concludes that
+              K
+             X   τk                                        2cγ        2
+                    ∥gradLρk (xk , yk+1 , λk ) ∥2 ≤ C1 + (     C2 +      C3 )(ℓh + λmax )2 .     (48)
+                  4                                         cρ       3cρ
+              k=1
+                              2c
+Let us denote G := C1 + ( cργ C2 + 3c2ρ C3 )(ℓh + λmax )2 . The proof is completed.
+
+
+
+Proof of Theorem 3.1. It follows from Theorem B.1 that
+                                                                                        
+                                                                              K
+                                                                              X
+                             min       ∥gradLρk−1 (xk−1 , yk , λk−1 ) ∥2              τk 
+                          ⌈K/2⌉≤k≤K
+                                                                             k=⌈K/2⌉
+                                                                                                   (49)
+                           K
+                           X
+                      ≤             τk ∥gradLρk−1 (xk−1 , yk , λk−1 ) ∥2 ≤ 4G,
+                          k=⌈K/2⌉
+
+
+                                                         17
+which implies that
+                                                                             4G
+                       min       ∥gradLρk−1 (xk−1 , yk , λk−1 ) ∥2 ≤ PK                 .      (50)
+                     ⌈K/2⌉≤k≤K
+                                                                           k=⌈K/2⌉ τk
+                 PK
+Now we bound k=⌈K/2⌉ τk . Since τk = cτ k −1/3 and the function x−1/3 is monotonically
+decreasing, one has that
+                     XK          K
+                                 X Z k+1
+                         τk ≥ cτ          x−1/3 dx
+                     k=⌈K/2⌉            k=⌈K/2⌉    k
+
+                                         K
+                                         X        3h                   i
+                                 = cτ               (k + 1)2/3 − k 2/3
+                                                  2
+                                        k=⌈K/2⌉
+                                                                                               (51)
+                                   3cτ h                           i
+                                 =       (K + 1)2/3 − (K/2 + 1)2/3
+                                    2                                      
+                                   3cτ 2          −1/3
+                                 ≥        (K + 1)      ((K + 1) − (K/2 + 1))
+                                    2 3
+                                   cτ                   cτ
+                                 = K(K + 1)−2/3 ≥ (K + 1)2/3 .
+                                   2                     4
+where the second inequality uses concavity of x2/3 . Together with (49), there exists κ ∈ [⌈K/2⌉, K]
+such that
+                                                           16G
+                      ∥gradLρκ−1 (xκ−1 , yκ , λκ−1 ) ∥2 ≤       (K + 1)−2/3 .                   (52)
+                                                            cτ
+Using (52) and Lemma B.2, it is easily shown that
+                                                            √
+                                                           8 G
+                     ∥PTxκ M (−A∗ λ̄κ ) + gradf (xκ )∥ ≤ √ (K + 1)−1/3 ,
+                                                              cτ
+                                                            √                                   (53)
+                                                       4σA α G            −1/3
+                               dist(−λ̄κ , ∂h(yκ )) ≤ √          (K + 1)       .
+                                                           cτ
+which proves the first two term in (23). For the last term, we have that
+                                                           ℓh + λmax
+     ∥Axκ − yκ ∥ ≤ σA ατκ−1 ∥gradLρκ−1 (xκ−1 , yκ , λκ−1 ) ∥ +
+                                                              ρκ−1
+                         p                              2(ℓ h + λmax )
+                  ≤ 8σA α cτ G(K − 2)−1/3 (K + 1)−1/3 +                (K − 2)−1/3             (54)
+                                                               cρ
+                         p                  2(ℓh + λmax )
+                  ≤ 8σA α cτ G(K − 2)−2/3 +               (K − 2)−1/3 ,
+                                                 cρ
+where we use τκ = cτ (κ − 1)−1/3 ≤ cτ ( K−2
+                                         2 )
+                                             −1/3
+                                                  ≤ 2cτ (K − 2)−1/3 and ρκ−1 = cρ (κ − 1)1/3 ≥
+                c
+cρ ( K−2
+      2 )
+          1/3
+              ≥ 2ρ (K − 2)1/3 . Combining with (53) completes the proof.
+
+
+
+
+                                                       18
+                                                                          1020                                                      470
+  680                                                                                                                                                                                       700
+                                                                                                                                    460
+                                                                          1000
+                                                                                                                                    450                                                     680
+  660
+                                                                          980                                                       440
+                                                                                                                                                                                            660
+  640                                                                                                                               430
+                                                                          960
+                                                                                                                                                                                            640
+                                                                                                                                    420
+  620                                                                     940
+                                                                                                                                    410                                                     620
+                 SOC                                                      920
+                                                                                          SOC                                                   SOC                                                     SOC
+                                                                                                                                    400
+  600
+                 MADMM                                                                    MADMM                                                 MADMM                                       600
+                                                                                                                                                                                                        MADMM
+                                                                                                                                    390
+                                                                          900
+                 RADMM                                                                    RADMM                                                 RADMM                                       580         RADMM
+  580                                                                                                                               380
+                 ARADMM                                                   880             ARADMM                                                ARADMM                                                  ARADMM
+                                                                                                                                    370                                                     560
+        10 -15         10 -10          10 -5           10 0     10 5             10 -15    10 -10      10 -5     10 0   10 5         10 -20     10 -15   10 -10   10 -5     10 0    10 5     10 -20     10 -15   10 -10   10 -5     10 0   10 5
+
+
+
+
+                                                                          1020                                                      470
+  680                                                                                                                                                                                       700
+                                                      SOC                 1000
+                                                                                                               SOC                  460                                   SOC                                                     SOC
+                                                                                                                                    450                                                     680
+  660                                                 MADMM                                                    MADMM                                                      MADMM                                                   MADMM
+                                                                          980                                                       440
+                                                      RADMM                                                    RADMM                                                      RADMM             660
+                                                                                                                                                                                                                                  RADMM
+  640                                                                                                                               430
+                                                      ARADMM              960
+                                                                                                               ARADMM                                                     ARADMM            640                                   ARADMM
+                                                                                                                                    420
+  620                                                                     940
+                                                                                                                                    410                                                     620
+
+                                                                          920                                                       400
+  600                                                                                                                                                                                       600
+                                                                                                                                    390
+                                                                          900
+                                                                                                                                                                                            580
+  580                                                                                                                               380
+                                                                          880
+                                                                                                                                    370                                                     560
+        0        500            1000           1500      2000   2500             0         500        1000      1500    2000              0     1000     2000     3000      4000    5000          0     1000     2000     3000      4000   5000
+
+
+
+
+            (a) n = 30, p = 4                                                        (b) n = 30, p = 6                                        (c) n = 60, p = 4                                       (d) n = 60, p = 6
+Figure 2: Comparison with ADMM-type methods for solving (27) with different (n, p) and (p1 , p2 ) =
+(150, 1000).
+
+
+
+C                More numerical results
+
+This section emphasizes that the condition in (22) is not essential. Here, we consider the condition
+cρ ≥ 1 and focus on the DPCP formulation (27), comparing our ARADMM method with SOC [33],
+MADMM [31] and RADMM [35]. For ARADMM, we reset γ0 = 103 , cρ = 0.6 and retain ρ0 , cτ , cγ .
+The parameter settings for the baseline algorithms follow [35]. We report the average results over
+10 trials with random initializations in Tables 6 and 7. The function values for the sequence on the
+manifold versus CPU time (in seconds) and iteration number are recorded in Figures 2 and 3. It is
+shown that the results remain consistent with those reported using cρ = 1 in subsection 4.3.
+From a theoretical point of view, the condition appears initially in Lemma A.2, where it was used to
+simplify the expression in the following inequality:
+
+                                                                                                                                                    α2 (ℓ∇f + σA2
+                                                                                                                                                                  ) + 2Gβ
+                                               Φk (Rx (η)) ≤ Φk (x) + ⟨η, gradΦk (x)⟩ +                                                                                   ∥η∥2 .
+                                                                                                                                                              2
+
+Assuming cρ ≥ 1 implies ρk ≥ 1, which simplifies the bound to:
+
+                                                                       α2 (ℓ∇f + σA
+                                                                                  2
+                                                                                    ) + 2Gβ ≤ (α2 (ℓ∇f + σA
+                                                                                                          2
+                                                                                                            ) + 2Gβ)ρk .
+
+However, this assumption is not strictly necessary. In fact, we can relax it by identifying a threshold
+index k̃ > 0, such that for all k ≥ k̃, we have ρk ≥ 1. This does not affect the final convergence
+guarantees—the same convergence rate still holds. This type of strategy has been employed in prior
+work (e.g., [39]) to mitigate the reliance on precise problem constants. This is why cρ = 0.6 also
+works well empirically here. In fact, the condition for other parameters can also be eliminated by this
+strategy.
+
+
+Table 6: Numerical results of ADMM-type methods for solving (27) with different (n, p) and
+(p1 , p2 ) = (150, 1000).
+  Settings           SOC         MADMM                RADMM               ARADMM
+    (n, p)                                        Obj                    CPU                          Obj                      CPU                       Obj                       CPU                    Obj                      CPU
+  (30, 4)                              568.6116                         6.8864                      568.4316            18.0771                     569.3725                       0.7801             568.3537                    0.0244
+  (30, 6)                              852.8768                         2.0746                      852.8180            9.3013                      852.8157                       0.4351             852.8125                    0.0191
+  (60, 4)                              366.1369                         2.6194                      365.8585            16.2287                     365.9267                       0.8130             365.6622                    0.0245
+  (60, 6)                              553.5725                         3.6961                      553.5749            43.4826                     554.0265                       1.0868             553.5650                    0.1541
+
+
+                                                                                                                               19
+                                                                                                                                                               470
+  410                                                                     1000                                                                                                                                                       1060
+                                                                                                                                                               460
+  400                                                                                                                                                          450
+                                                                          980                                                                                                                                                        1040
+  390                                                                                                                                                          440
+                                                                          960                                                                                                                                                        1020
+  380                                                                                                                                                          430
+
+  370                                                                                                                                                          420                                                                   1000
+                                                                          940
+
+  360                                                                                                                                                          410
+                                                                                                                                                                                                                                      980
+                 SOC                                                      920
+                                                                                                SOC                                                            400            SOC                                                                SOC
+  350
+                                                                                                                                                                                                                                      960
+                 MADMM                                                    900                   MADMM                                                          390            MADMM                                                              MADMM
+  340
+                 RADMM                                                                          RADMM                                                          380            RADMM                                                   940        RADMM
+  330                                                                     880
+                 ARADMM                                                                         ARADMM                                                         370            ARADMM                                                  920
+                                                                                                                                                                                                                                                 ARADMM
+  320
+        10 -15          10 -10          10 -5           10 0     10 5            10 -15           10 -10             10 -5           10 0          10 5              10 -15          10 -10          10 -5           10 0     10 5     10 -20    10 -15     10 -10   10 -5     10 0   10 5
+
+
+
+
+                                                                                                                                                               470
+  410                                                                     1000                                                                                                                                                       1060
+                                                       SOC                                                                     SOC                             460                                                  SOC                                                      SOC
+  400                                                                                                                                                          450
+                                                       MADMM              980
+                                                                                                                               MADMM                                                                                MADMM            1040
+                                                                                                                                                                                                                                                                             MADMM
+  390                                                                                                                                                          440
+
+  380
+                                                       RADMM              960                                                  RADMM                           430
+                                                                                                                                                                                                                    RADMM            1020                                    RADMM
+  370
+                                                       ARADMM             940
+                                                                                                                               ARADMM                          420
+                                                                                                                                                                                                                    ARADMM           1000                                    ARADMM
+  360                                                                                                                                                          410
+                                                                                                                                                                                                                                      980
+                                                                          920
+                                                                                                                                                               400
+  350
+                                                                                                                                                                                                                                      960
+                                                                          900                                                                                  390
+  340
+                                                                                                                                                               380                                                                    940
+  330                                                                     880
+                                                                                                                                                               370
+                                                                                                                                                                                                                                      920
+  320
+        0        1000            2000           3000      4000   5000            0        500   1000   1500   2000     2500   3000   3500   4000   4500              0        1000            2000           3000      4000   5000          0    1000       2000     3000      4000   5000
+
+
+
+
+ (a) p1 = 100, p2 = 600                                                  (b) p1 = 100, p2 = 1600                                                               (c) p1 = 200, p2 = 600                                                (d) p1 = 200, p2 = 1600
+Figure 3: Comparison with ADMM-type methods for solving (27) with different (p1 , p2 ) and
+(n, p) = (45, 5).
+
+
+Table 7: Numerical results of ADMM-type methods for solving (27) with different (p1 , p2 ) and
+(n, p) = (45, 5).
+            Settings                                                    SOC                                                          MADMM                                                               RADMM                                            ARADMM
+            (p1 , p2 )                                         obj                   CPU                                      obj                          CPU                                       obj                      CPU                         obj                  CPU
+   (100, 600)                                          317.0240               1.9779                            316.9943                                  29.2210                         317.3680                            0.8800            316.8880                      0.0238
+  (100, 1600)                                          859.3896               3.5202                            859.3150                                  26.3167                         859.3417                            0.2115            859.0431                      0.0206
+   (200, 600)                                          356.6751               2.5096                            356.5580                                  30.6229                         357.4611                            0.8100            356.4748                      0.0273
+  (200, 1600)                                          908.4715               5.2544                            908.0242                                  12.7438                         909.4992                            0.7122            907.8516                      0.1086
+
+
+
+
+                                                                                                                                                          20
+

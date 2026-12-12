@@ -3,12 +3,12 @@
 
 By Theorem~\ref{thm:lower-bound-fixed-rho} and
 Proposition~\ref{prop:upper-beta0}, \(\Theta(\epsilon^{-3})\) is the best
-order that \(\calC_\theta\) attains with \blue{a constant} \(\rho\) and
-\(s=c_s/\epsilon\), so a faster rate requires leaving the family. To resolve
-\hyperlink{Q2}{\textbf{(Q2)}}, we construct Fast LRALM, a \blue{constant-penalty}
+order that \(\calC_\theta\) attains with a constant \(\rho\) and
+\(s=c_s/\epsilon\), so a faster rate requires leaving the family. To address
+\hyperlink{Q2}{\textbf{(Q2)}}, we construct Fast LRALM, a constant-penalty
 single-loop method that performs inexact Nesterov accelerated gradient ascent on
-the regularized dual objective\blue{, which is smooth and strongly concave under
-a constant penalty and primal regularization}. Throughout
+the regularized dual objective, which is smooth and strongly concave under
+a constant penalty and primal regularization. Throughout
 this section, we set \(\bmu=\zero\) and write
 \(\mathcal P_s(\bx,\blmbd;\bz):=\mathcal P_s(\bx,\blmbd;\bz,\zero)\). In
 Table~\ref{tab:acc-notation}, we summarize the value functions and solution
@@ -27,8 +27,8 @@ Proposition~\ref{prop:curvature-smoothness}.
 Notation & Definition & Notes \\
 \midrule
 \(\mathcal P_s(\bx,\blmbd;\bz)\)
-  & \blue{see~\eqref{eq:potential} with \(\bmu=\zero\)}
-  & \blue{regularized augmented Lagrangian} \\
+  & see~\eqref{eq:potential} with \(\bmu=\zero\)
+  & regularized augmented Lagrangian \\
 \(\phi_s(\bx)\)
   & \(\max_{\blmbd}\bigl(\calD_\rho(\bx,\blmbd)-\frac{1}{2s}\|\blmbd\|^2\bigr)\)
   & primal function \\
@@ -112,8 +112,8 @@ step requires solving the dual maximization problem \(\max_{\blmbd}d_s(\blmbd;\b
 \(d_s(\cdot;\bz)\) is \(s^{-1}\)-strongly concave and smooth with a modulus
 independent of \(s\), as established in \supploc{app:fast-lralm-value-functions}, so its condition number
 grows with \(s\). We therefore take one step of Nesterov's
-accelerated gradient ascent~\cite{nesterov2018lectures} with \blue{parameters
-\(\kappa\) and \(\omega\) as in Algorithm~\ref{alg:b2-prime}}. By Danskin's theorem,
+accelerated gradient ascent~\cite{nesterov2018lectures} with parameters
+\(\kappa\) and \(\omega\) as in Algorithm~\ref{alg:b2-prime}. By Danskin's theorem,
 \(\nabla d_s(\bar{\blmbd}^k;\bz^k)
 =\nabla_{\blmbd}\mathcal P_s(\bx_s(\bar{\blmbd}^k;\bz^k),\bar{\blmbd}^k;\bz^k)\);
 replacing the exact minimizer \(\bx_s(\bar{\blmbd}^k;\bz^k)\) with the primal
@@ -125,7 +125,7 @@ iterate \(\bx^{k+1}\) gives
     -\frac1s\bar{\blmbd}^k\Bigr).
     \label{eq:fast-lralm-dual-step}
 \end{equation}
-Compared with \blue{Algorithm~\ref{alg:lralm}}, the extrapolation \(\omega>0\) is the
+Compared with Algorithm~\ref{alg:lralm}, the extrapolation \(\omega>0\) is the
 sole departure from \(\calC_\theta\).
 
 \paragraph{Primal gradient descent on \(\mathcal P_s\).}
@@ -154,26 +154,29 @@ and~\eqref{eq:fast-lralm-center-step} in turn. Substituting the gradients
 in~\eqref{eq:reduced-al-gradient} yields Algorithm~\ref{alg:b2-prime}.
 
 \begin{remark}
-The dual step~\eqref{eq:fast-lralm-dual-step} can be written as the damped
+\begin{enumerate}[label=(\roman*)]
+\item The dual step~\eqref{eq:fast-lralm-dual-step} can be written as the damped
 multiplier update
 \[
     \blmbd^{k+1}=(1-\tau/s)\bar{\blmbd}^k
     +\tau\bigl(\calA(\bx^{k+1})-\by(\bx^{k+1},\bar{\blmbd}^k)\bigr),
-\]
+\]  
 which resembles the multiplier update of single-loop perturbed ALMs such as
 GDPA~\cite{luSingleLoopGradientDescent2022} and
 LIPAL~\cite{elbourkhissi2025perturbed}, except that it is evaluated at the
-extrapolated multiplier \(\bar{\blmbd}^k\). \blue{Without the primal
+extrapolated multiplier \(\bar{\blmbd}^k\).
+\item Without the primal
 regularization term \(\frac{1}{2\gamma}\|\bx-\bz\|^2\),
 \(\calD_\rho(\cdot,\blmbd)\) is nonconvex and need not induce a smooth dual
-objective for Nesterov extrapolation; including this term makes
-\(d_s(\cdot;\bz^k)\) smooth and strongly concave.} Inexact
+objective for Nesterov extrapolation; including this term makes 
+\(d_s(\cdot;\bz^k)\) smooth and strongly concave. Inexact
 ALMs~\cite{sahin2019inexact,li2021rate} solve outer augmented Lagrangian
 subproblems inside an inner loop until a stopping criterion is met. In contrast,
 Fast LRALM moves \(\bz^k\) at every iteration with stepsize
-\blue{\(\alpha=\Theta(\kappa^{-1/2})\)}, so \(d_s(\cdot;\bz^k)\) changes little
+\(\alpha=\Theta(\kappa^{-1/2})\), so \(d_s(\cdot;\bz^k)\) changes little
 between iterations and a single primal-dual step tracks the saddle point without
 inner loops.
+\end{enumerate}
 \end{remark}
 
 \subsection{KKT residual bounds}
@@ -241,9 +244,9 @@ Algorithm~\ref{alg:b2-prime} and~\eqref{eq:b2-prime-outputs} give
 from which the second bound follows by the triangle inequality, completing the proof.
 \end{proof}
 
-\blue{Since Fast LRALM takes unprojected dual steps with extrapolation
+Since Fast LRALM takes unprojected dual steps with extrapolation
 coefficient \(1+\omega>1\), multiplier boundedness does not follow from
-projection or convex combination and must be established separately.} We next show that the multipliers remain bounded, adapting the quadratic Lyapunov function of~\cite{khlebnikov2011optimization} to the dual recursion of Fast LRALM.
+projection or convex combination and must be established separately. We next show that the multipliers remain bounded, adapting the quadratic Lyapunov function of~\cite{khlebnikov2011optimization} to the dual recursion of Fast LRALM.
 \begin{lemma}
 \label{lem:b2-prime-multiplier-bounds}
 Suppose that Assumption~\ref{ass:h} holds and
@@ -355,7 +358,7 @@ the dual step in \(\blmbd\), and the center step in \(\bz\).
 \end{stepbox} 
 
 Building on the potential function
-in~\blue{\cite{zhang2020smoothed,zheng2023universal,li2025nonsmooth,li2026smoothing}}, we
+in~\cite{zhang2020smoothed,zheng2023universal,li2025nonsmooth,li2026smoothing}, we
 define the Lyapunov sequence tied to Algorithm~\ref{alg:b2-prime} as
 \[ 
     \mathcal W_k:=\underbrace{p_s(\bz^k)}_{\text{center}}
@@ -411,10 +414,10 @@ negative center term \(-\Theta(\alpha)\|\bx^{k+1}-\bz^k\|^2\) at the cost of a
 positive primal-subproblem error \(\Theta(\alpha)\|\bx^{k+1}-\bx_s^\star(\bz^k)\|^2\).
 
 We now turn to the remaining proximal-shift term
-in~\eqref{eq:b2-prime-decomposition}. \blue{Since the center moves at every
+in~\eqref{eq:b2-prime-decomposition}. Since the center moves at every
 iteration without an inner loop, the resulting increase in \(\mathcal E_{k+1}\)
 is absorbed by the contraction and negative center term from Step~2, as
-in~\cite{zhang2026matching}.}
+in~\cite{zhang2026matching}.
 
 \begin{stepbox}
 \textbf{Step 3:} Bound the proximal-shift term and choose
@@ -428,12 +431,14 @@ to \(\bz^{k+1}\) shifts the inner saddle point and increases \(\mathcal E_{k+1}\
 by an amount controlled by \(\alpha\|\bx^{k+1}-\bz^k\|\), with constants
 independent of \(s\). If \(\alpha\) is too large, this drift outpaces the
 inner contraction and prevents descent. Matching the center stepsize to the
-accelerated inner contraction rate, \(\alpha=\Theta(\kappa^{-1/2})\)\blue{,
-as in~\cite{zhang2026matching}}, ensures
+accelerated inner contraction rate, \(\alpha=\Theta(\kappa^{-1/2})\),
+as in~\cite{zhang2026matching}, ensures
 that each iterate warm-starts the next subproblem; the contraction margin and
 negative terms from Step~2 then absorb both the proximal-shift increase and the
 primal-subproblem error, yielding the sufficient decrease of
-\(\{\mathcal W_k\}_{k\ge0}\) in Lemma~\ref{lem:b2-prime-potential-descent}.
+\(\{\mathcal W_k\}_{k\ge0}\) in Lemma~\ref{lem:b2-prime-potential-descent}. At
+\(s=\Theta(\epsilon^{-1})\), this yields \(\alpha=\Theta(\epsilon^{1/2})\), larger
+than the \(\Theta(\epsilon)\) threshold in \(\calC_\theta\).
 
 \subsection{Iteration complexity analysis}
 \label{subsec:fast-lralm-analysis}
@@ -1005,30 +1010,22 @@ proof.
 \begin{enumerate}[label=(\roman*)]
 \item Recent minimax methods also achieve \(\mathcal O(\epsilon^{-5/2})\)
 complexity on smooth NC-C problems, including
-the multi-loop \blue{methods~\cite{kong2021accelerated,ke2026efficient,pan2026optimal}} and the single-loop projected extragradient method MC-EGM of Zhang
+the multi-loop methods~\cite{kong2021accelerated,ke2026efficient,pan2026optimal} and the single-loop projected extragradient method MC-EGM of Zhang
 et~al.~\cite{zhang2026matching}. Complementing
-these results, Fast LRALM \blue{operates on} the unconstrained smooth dual of
-\(\calD_\rho\) and \blue{uses} the uniform bound on the \blue{updated} multiplier \(\bq\) to
+these results, Fast LRALM operates on the unconstrained smooth dual of
+\(\calD_\rho\) and uses the uniform bound on the updated multiplier \(\bq\) to
 achieve the same \(\mathcal O(\epsilon^{-5/2})\) rate in a single loop without
-\blue{dual projections or} extragradient steps, using one call to \(\mathcal O_{f,\calA}\)
+dual projections or extragradient steps, using one call to \(\mathcal O_{f,\calA}\)
 per iteration.
-\item \blue{Our proof differs from existing single-loop minimax analyses in two
-respects. While~\cite{li2026smoothing,zhang2026matching} enforce dual
-boundedness by projecting onto a compact domain,
-Lemma~\ref{lem:b2-prime-multiplier-bounds} obtains an \(\epsilon\)-independent
-multiplier bound under unprojected Nesterov extrapolation from the linear
-damping and bounded subgradient structure of \(\calD_\rho\). Moreover,
-\(\{\mathcal W_k\}\) combines the Moreau envelope \(p_s\) with a Nesterov
-estimate-sequence energy and primal tracking terms,
-whereas~\cite{zhang2026matching} tracks projected extragradient residuals
-and~\cite{xu2023unified} pairs function values with successive dual
-differences.}
-\item \blue{In augmented Lagrangian methods,} Nesterov acceleration has been studied
-for \blue{convex constrained optimization}~\cite{he2010acceleration,he2026augmented}.
+\item In augmented Lagrangian methods, Nesterov acceleration has been studied
+for convex constrained optimization~\cite{he2010acceleration,he2026augmented}.
 Alongside these developments, Theorem~\ref{thm:b2-prime-complexity} extends
-Nesterov multiplier extrapolation to \blue{the nonconvex composite
-Problem~\eqref{prob:main}} with a \blue{constant} penalty \(\rho\),
+Nesterov multiplier extrapolation to the nonconvex composite
+Problem~\eqref{prob:main} with a constant penalty \(\rho\),
 establishing a single-loop \(\mathcal O(\epsilon^{-5/2})\) complexity guarantee.
+Within the linearized ALM framework, this improves on the
+\(\Theta(\epsilon^{-3})\) rate of \(\calC_\theta\) while keeping \(\rho\)
+constant.
 \end{enumerate}
 \end{remark}
 

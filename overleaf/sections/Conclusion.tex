@@ -1,26 +1,26 @@
 % !TEX root = ../main.tex
 \section{Conclusion}
 \label{sec:conclusion}
-\blue{This paper investigates} single-loop linearized ALMs with a \blue{constant} penalty for
-the nonsmooth nonconvex composite Problem~\eqref{prob:main}. \blue{For} the LRALM
-family \(\calC_\theta\), matching upper and lower bounds \blue{establish a
-complexity hierarchy of} \(\Theta(\epsilon^{-4})\) \blue{under
-accuracy-independent parameters} and \(\Theta(\epsilon^{-3})\) \blue{under
-\(\Theta(\epsilon^{-1})\) dual regularization}. Beyond \(\calC_\theta\), Fast
-LRALM \blue{adds a Nesterov extrapolation step to the multiplier update} and
+This paper investigates single-loop linearized ALMs with a constant penalty for
+the nonsmooth nonconvex composite Problem~\eqref{prob:main}. For the LRALM
+family \(\calC_\theta\), matching upper and lower bounds establish a
+complexity hierarchy of \(\Theta(\epsilon^{-4})\) under
+accuracy-independent parameters and \(\Theta(\epsilon^{-3})\) under
+\(\Theta(\epsilon^{-1})\) dual regularization. Beyond \(\calC_\theta\), Fast
+LRALM adds a Nesterov extrapolation step to the multiplier update and
 attains \(\mathcal O(\epsilon^{-5/2})\) iteration complexity with a
-\blue{constant} penalty. \blue{To the best of our knowledge, it is the first
+constant penalty. To the best of our knowledge, it is the first
 ALM-based single-loop method with a constant penalty to attain this rate for
 Problem~\eqref{prob:main}, matching both the best-known multi-loop
-complexity~\cite{kong2021accelerated} and} the optimal \blue{game-stationarity
-complexity} for smooth NC-C minimax
-problems~\blue{\cite{pan2026optimal,zhang2026matching}}.
-
-\blue{Natural directions for future work include determining} whether
-\(\mathcal O(\epsilon^{-5/2})\) is optimal for Problem~\eqref{prob:main}\blue{,
-whether other scaling laws for \(s\) can improve on \(\Theta(\epsilon^{-3})\)
-within \(\calC_\theta\),} and whether accuracy-independent parameter schedules
-can achieve the same rate.
+complexity~\cite{kong2021accelerated} and the optimal game-stationarity
+complexity for smooth NC-C minimax
+problems~\cite{pan2026optimal,zhang2026matching}.
+These results provide partial progress toward the open question of
+Alacaoglu and Wright~\cite{Alacaoglu24a} in this composite setting.
+Two natural directions remain, establishing whether
+\(\mathcal O(\epsilon^{-5/2})\) is optimal for the nonconvex composite class
+and extending constant-penalty ALM to nonlinearly constrained problems
+as posed in~\cite{Alacaoglu24a}.
 
 \paragraph{Acknowledgment.}
 Generative artificial intelligence tools were used to assist in the

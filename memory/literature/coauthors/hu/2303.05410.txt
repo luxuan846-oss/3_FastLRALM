@@ -1,0 +1,1616 @@
+                                          A PROJECTED SEMISMOOTH NEWTON METHOD FOR A CLASS
+                                            OF NONCONVEX COMPOSITE PROGRAMS WITH STRONG
+                                                           PROX-REGULARITY
+                                                  JIANG HU∗ , KANGKANG DENG† , JIAYUAN WU‡ , AND QUANZHENG LI§
+
+                                              Abstract. This paper aims to develop a Newton-type method to solve a class of nonconvex
+
+
+
+
+arXiv:2303.05410v1 [math.OC] 9 Mar 2023
+                                          composite programs. In particular, the nonsmooth part is possibly nonconvex. To tackle the non-
+                                          convexity, we develop a notion of strong prox-regularity which is related to the singleton property,
+                                          Lipschitz continuity, and monotonicity of the associated proximal operator, and we verify it in vari-
+                                          ous classes of functions, including weakly convex functions, indicator functions of proximally smooth
+                                          sets, and two specific sphere-related nonconvex nonsmooth functions. In this case, the problem class
+                                          we are concerned with covers smooth optimization problems on manifold and certain composite op-
+                                          timization problems on manifold. For the latter, the proposed algorithm is the first second-order
+                                          type method. Combining with the semismoothness of the proximal operator, we design a projected
+                                          semismooth Newton method to find a root of the natural residual induced by the proximal gradient
+                                          method. Since the corresponding natural residual may not be globally monotone, an extra projection
+                                          is added on the usual semismooth Newton step and new criteria are proposed for the switching be-
+                                          tween the projected semismooth Newton step and the proximal step. The global convergence is then
+                                          established under the strong prox-regularity. Based on the BD regularity condition, we establish
+                                          local superlinear convergence. Numerical experiments demonstrate the effectiveness of our proposed
+                                          method compared with state-of-the-art ones.
+
+                                             Key words. nonconvex composite optimization, strong prox-regularity, projected semismooth
+                                          Newton method, superlinear convergence
+
+                                             AMS subject classifications. 90C06, 90C22, 90C26, 90C56
+
+
+                                               1. Introduction. The nonconvex composite minimization problem has attracted
+                                          lots of attention in signal processing, statistics, and machine learning. The formula-
+                                          tion we are concerned with is:
+
+                                          (1.1)                              min ϕ(x) := f (x) + h(x),
+                                                                            x∈Rn
+
+                                          where f : Rn → R is twice differentiable and possibly nonconvex, h : Rn → (−∞, ∞]
+                                          is a proper, closed, and extended-value function. Note that h can be nonsmooth and
+                                          nonconvex. In this paper, we consider a class of nonsmooth and nonconvex functions
+                                          h satisfying the following strong prox-regularity.
+                                              Definition 1.1 (strong prox-regularity). We call a proper, closed, and extended
+                                          function h : Rn → R̄ is strongly prox-regular if the proximal operator proxth (x) :=
+                                          arg minu th(u) + 21 kx − uk2 is single-valued, Lipschitz continuous, and monotone over
+                                          a set {x + tv : x ∈ C ⊂ Rn , v ∈ Rn with kvk = 1, 0 ≤ t ≤ γ} with a compact set
+                                          C ⊃ dom(h), a positive constant γ, and a norm function k · k.
+                                              We call the above definition strong prox-regularity due to the uniform γ for all
+                                          x ∈ C, which can be seen as an enhanced version of the prox-regularity [46, Definition
+                                          13.27, Proposition 13.37]. Note that the strong prox-regularity holds for any compact
+
+                                              ∗ Massachusetts General Hospital and Harvard Medical School, Harvard University, Boston, MA
+
+                                          02114 (hujiangopt@gmail.com).
+                                              † Corresponding author. Beijing International Center for Mathematical Research, Peking Univer-
+
+                                          sity, Beijing 100871, China (freedeng1208@gmail.com).
+                                              ‡ College of Engineering, Peking University, Beijing, China (1901110043@pku.edu.cn).
+                                              § Massachusetts General Hospital and Harvard Medical School, Harvard University, Boston, MA
+
+                                          02114 (li.quanzheng@mgh.harvard.edu).
+                                                                                           1
+2         JIANG HU, KANGKANG DENG, JIAYUAN WU, AND QUANZHENG LI
+
+
+C ⊂ Rn and γ > 0 if h is convex [41]. Here, we present some classes of nonconvex
+functions satisfying Definition 1.1.
+     (i) h is weakly convex. A function is called weakly convex with modulus ρ > 0 if
+         h(x) + ρ2 kxk2 is convex. By using the same idea for the convex functions, one
+         can verify that proxth is single-valued, Lipschitz continuous, and monotone
+         when t < ρ1 . Optimization with weakly convex objective functions has been
+         considered in [14].
+    (ii) h is the indicator function of a proximally smooth set [13]. For a set X ⊂ Rn ,
+         define its closed r-neighborhoods
+
+        (1.2) X (r) := {u ∈ Rn : dX (u) ≤ r} , with dX (u) := inf{ku − xk : x ∈ X }.
+
+         We say that X is r-proximally smooth if the nearest-point projection projX is
+         single-valued on X (r). In addition, the proximal operator (which is the same
+         as the projection operator onto X ) is Lipschitz continuous and monotone [13,
+         Theorem 4.8] on X (r). Note that the projection operator onto a smooth and
+         compact manifold embedded in Euclidean space is a smooth mapping on a
+         neighborhood of the manifold [20]. It is also worth mentioning that the Stiefel
+         manifold is 1-proximally smooth [3, Proposition 1].
+    As shown above, optimization with weakly convex regularizers or constraints of
+the proximally smooth set can be fitted into (1.1). The strong prox-regularity serves
+as a general concept to put different problem classes together and allows us to derive
+a uniform algorithmic design and theoretic analysis. Since the proximal operator is
+single-valued, Lipschitz continuous, and monotone on a compact set, one can further
+explore the differentiability and design second-order type algorithms to obtain the
+algorithmic speedup and fast convergence rate guarantee.
+    It has been shown in [7] that two popular nonsmooth nonconvex regularizers,
+the minimax concave penalty [56] and the smoothly clipped absolute deviation [19],
+are weakly convex. Since any smooth manifold is proximally smooth, the manifold
+optimization problems [1, 23, 8] take the form (1.1). Besides, we are also motivated
+by the following applications, where h is from the oblique manifold and a simple ℓ1
+norm or the constraint of nonnegativity. Let us note that such h is not weakly convex
+or the indicator function of a smooth manifold.
+    1.1. Motivating examples.
+    Example 1. Sparse PCA on oblique manifold. In [25], the authors consider
+the following formulation of sparse PCA:
+
+(1.3)                    min      kX ⊤A⊤ AX − D2 k2F + λkXk1 ,
+                      X∈Ob(n,p)
+
+
+where Ob(n, p) = {X ∈ Rn×p : diag(X ⊤ X) = 1p } with diag(B) being a vector
+consisting of the diagonal entries of B and 1p ∈ Rn of all elements 1, D is a diagonal
+matrix whose diagonal entries are the first
+                                       P p largest
+                                             P     singular values of A, k ·kF denotes
+the matrix Frobenius norm, kXk1 := ni=1 pj=1 |Xij |, and λ > 0 is a parameter to
+control the sparsity. Problem (1.3) takes the form (1.1) by letting
+
+(1.4)                       h(X) = λkXk1 + δOb(n,p) (X),
+
+where δC (·) denotes the indicator function of the set C. Utilizing the separable struc-
+ture and the results by [52], the i-th column of proxth (X), denoted by (proxth (X))i ,
+        A PROJECTED SSN FOR NONCONVEX AND NONSMOOTH PROGRAMS                               3
+
+is                            
+                              
+                               (0, . . . , 0, sign(Xij ), 0, . . . , 0)⊤ ,   if w ≥ 0,
+                                 | {z }                    | {z }
+            (proxth (X))i =       j−1               n−j
+                              
+                               −w− /kw− k · sign(X ),
+                                      i      i   2            i               otherwise,
+
+where wi = λt − |Xi |, Xi is the i-th column of X, wi− = min(wi , 0), sign(a) returns
+1 if a ≥ 0 and −1 otherwise, and j = arg min1≤k≤n wi (k). Note that proxth is not
+unique for all X ∈ Rn×p and t > 0. We will give the specific C and γ such that proxth
+is strongly prox-regular later in Section 3.
+     Example 2. Nonnegative PCA on oblique manifold. If the nonnegativity
+of the principal components is required, we have the following nonnegative PCA model
+
+(1.5)                           min          kX ⊤ A⊤ AX − D2 k2F ,
+                          X∈Ob+ (n,p)
+
+
+where Ob+ (n, p) := Ob(n, p) ∩ {X ∈ Rn×p : Xij ≥ 0} and D is defined as in (1.3).
+Note that a more general formulation with smooth objective function over Ob+ (n, p)
+has been considered in [26]. Problem (1.5) falls into (1.1) by letting
+
+(1.6)                               h(X) = δOb+ (n,p) (X)
+
+is the indicator function of Ob+ (n, p). Due to the separable structure, the i-th column
+of proxth (X), denoted by (proxth (X))i , is
+                              
+                              
+                               (0,  . . . , 0, 1, 0, . . . , 0), if max(Xi ) ≤ 0,
+                                  | {z } | {z }
+              (proxth (X))i =        j−1             n−j
+                              
+                               X + /kX +k ,
+                                   i          i  2                otherwise,
+
+where j = arg min1≤k≤n Xik in the first case, Xi+ = max(Xi , 0), and Xi is the i-th
+column of X. Note that this projection is not unique for all X ∈ Rn×p , e.g., X = 0.
+We will show its strong prox-regularity later in Section 3.
+    Example 3. Sparse least square regression with probabilistic simplex
+constraint. The authors of [52, 33] consider the spherical constrained formulation of
+the following optimization problems:
+
+                                     1
+(1.7)                      min         kAy − bk22 , s.t. y ∈ ∆n ,
+                           y∈Rn      2
+
+where ∆n = {y ∈ Rn : y ≥ 0, 1⊤
+                             n y = 1}, A ∈ R
+                                             m×n
+                                                 , and b ∈ Rm . By decomposing
+y = x ⊙ x, it holds that
+                         y ∈ ∆n ⇐⇒ x ∈ Ob(n, 1).
+Adding a sparsity constraint on x leads to the following optimization problem
+
+                       1
+(1.8)            min     kA(x ⊙ x) − bk22 + λkxk1 , s.t. x ∈ Ob(n, 1).
+                x∈Rn   2
+
+By taking h(x) = λkxk1 + δOb(n,1) , problem (1.8) has the form (1.1). Due to the
+separable structure of the proximal operator of (1.4), the strong prox-regularity of h
+here is similar to that of (1.4).
+4         JIANG HU, KANGKANG DENG, JIAYUAN WU, AND QUANZHENG LI
+
+
+     1.2. Literature review. The composite optimization problem arises from var-
+ious applications, such as signal processing, statistics, and machine learning. When
+h is convex, extensive first-order methods are designed, such as the proximal gra-
+dients and its Nesterov’s accelerated versions, the alternating direction methods of
+multipliers, etc. We refer to [9, 6] for details. For faster convergence, second-order
+methods, such as proximal Newton methods [32, 27] and semismooth Newton methods
+[39, 45, 44, 10, 40, 57, 53, 34, 35] are also developed for the nonsmooth problem (1.1).
+If h is nonconvex, the proximal gradient methods are developed for ℓ1/2 norm in [54]
+and more nonconvex regularizers [22, 55]. The global convergence is established by
+utilizing the smoothness of f and the explicit solution of the proximal subproblem.
+     In the case of h being weakly convex, subgradient-type methods [14, 15] and
+proximal point-type method [18] yield lower complexity bound. Optimization with
+prox-regular functions has recently attracted much attention. The authors [49] pro-
+pose a gradient-type method to solve the forward-backward envelope of ϕ. This can
+be seen as a variable-metric first-order method. Since the Moreau envelope of a
+prox-regular function is continuously differentiable, a nonsmooth Newton method is
+designed to solve the gradient system of the Moreau envelope in [28, 29]. Note that
+the indicator function of a proximally smooth set is prox-regular [13], the authors of
+[3] developed a generalized Newton method to fixed point equation induced by the
+projected gradient method.
+     In the case of h being the indicator function of a Riemannian manifold, the
+efficient Riemannian algorithms have been extensively studied in the last decades
+[1, 50, 23, 8]. When h takes the form (1.4), the manifold proximal gradient methods
+[12, 25] are designed. These approaches only use first-order information and do not
+have superlinear convergence. In addition, manifold augmented Lagrangian methods
+are also proposed in works [16, 58], in which the subproblem is solved by the first-order
+method or second-order method. When it comes to the case of (1.6), a second-order
+type method is proposed in the recent work [26]. While in their subproblems, only
+the second-order information of the smooth part is explored.
+
+    1.3. Our contributions. In this paper, we propose a projected semismooth
+Newton method to deal with a class of nonsmooth and nonconvex composite programs.
+In particular, the nonsmooth part is nonconvex but satisfies the proposed strong prox-
+regularity properties. Our main contributions are as follows:
+      • We introduce the concept of strong prox-regularity. Different from the classic
+         prox-regularity, the strong prox-regularity enjoys some kind of uniform prox-
+         imal regularity around a compact region containing all feasible points. A cru-
+         cial property is that the proximal operator of a strongly prox-regular function
+         locally behaves like that of convex functions. With the strong prox-regularity,
+         the stationary condition can be reformulated as a single-valued residual map-
+         ping which is Lipschitz continuous and monotone on the compact region. We
+         present several classes of functions satisfying both the strong prox-regularity
+         condition, including weakly convex functions and indicator functions of proxi-
+         mally smooth sets (including manifold constraints). In particular, two specific
+         sphere-related nonsmooth and nonconvex functions, which are not weakly
+         convex or indicator functions of a smooth manifold, are verified to satisfy the
+         strong prox-regularity.
+      • As shown in Section 1.1, two sphere-related nonsmooth and nonconvex func-
+         tions result in composite optimization problems on manifold. In this paper,
+         we propose the first second-order type method to solve this kind of problem,
+          A PROJECTED SSN FOR NONCONVEX AND NONSMOOTH PROGRAMS                           5
+
+          which outperforms state-of-the-art first-order methods [12, 25]. It is worth
+          mentioning that first-order methods [12, 25] fails in solving the nonnegative
+          PCA on the oblique manifold due to their dependence on the Lipschitz con-
+          tinuity of the nonsmooth part.
+        • By introducing the strong prox-regularity condition and semismoothness, we
+          design a residual-based projected semismooth Newton method to solve the
+          nonconvex composite optimization problem (1.1). To tackle the nonconvex-
+          ity, we add an extra projection on the usual semismooth Newton step and
+          switch to the proximal gradient step if two proposed inexact conditions are
+          not satisfied. Compared with the Moreau-envelope based approaches [28, 29],
+          we decouple the composite structures and design a second-order method by
+          utilizing the second-order derivative of the smooth part and the generalized
+          Jacobian of the proximal operator of h.
+        • The global convergence of the proposed projected semismooth Newton method
+          is presented. Other than the strong prox-regularity condition and the semis-
+          moothness, the assumptions are standard and can be achieved by various
+          applications including our motivating examples. We prove the switching con-
+          ditions are locally satisfied, which allows the local transition to the projected
+          semismooth Newton step. By assuming the BD-regularity condition, we show
+          the local superlinear convergence. Numerical experiments on various appli-
+          cations demonstrate the efficiency over state-of-the-art ones.
+    1.4. Notation. Throughout, we consider the Euclidean
+                                                       p        space Rn , equipped with
+an inner product h·, ·i and the induced norm kxk =P hx, xi. Given a matrix A, we
+use kAkF to denote its Frobenius norm, kAk1 := ij |Aij | to denote its ℓ1 norm.
+For a vector x, we use kxk2 and kxk1 to denote its Euclidean norm and ℓ1 norm,
+respectively. The indicator function of C, denoted δC , is defined to be zero on C and
++∞ otherwise. The symbol B will denote the closed unit ball in Rn , while B(x, ǫ) will
+stand for the closed ball of the radius of ǫ > 0 centered at x.
+    1.5. Organization. The outline of this paper is as follows. In Section 2, we
+present the preliminaries on the subdifferential, concepts of stationarity, and semis-
+moothness. Various nonconvex and nonsmooth functions satisfying the strong prox-
+regularity and semismoothness are demonstrated in Section 3. Then, we propose a
+projected semismooth Newton method in Section 4. The corresponding convergence
+analysis of the proposed method is provided in Section 5. We illustrate the efficiency
+of our proposed method by several numerical experiments in Section 6. Finally, a
+brief conclusion is given in Section 7.
+     2. Preliminaries. In this section, we first review some basic notations of sub-
+differential and give the definition of the prox-regular function. We also introduce
+several concepts of stationarity and present the definition of semismoothness.
+     2.1. Subdifferential and prox-regular functions. Let ϕ : Rn → (−∞, +∞]
+be a proper, lower semicontinuous, and extended real-valued function. The domain
+of ϕ is defined as dom(ϕ) = {x ∈ Rn : ϕ(x) < +∞}. A vector v ∈ Rn is said to be a
+Fréchet subgradient of ϕ at x ∈ dom(ϕ) if
+                                     ϕ(y) − ϕ(x) − hv, y − xi
+(2.1)                      lim inf                            ≥ 0.
+                             y→x,
+                             y6=x
+                                             ky − xk
+                            p
+The set of vectors v ∈ R satisfying (2.1) is called the Fréchet subdifferential of ϕ
+                                b
+at x ∈ dom(ϕ) and denoted by ∂ϕ(x).     The limiting subdifferential, or simply the
+6          JIANG HU, KANGKANG DENG, JIAYUAN WU, AND QUANZHENG LI
+
+
+subdifferential, of ϕ at x ∈ dom(ϕ) is defined as
+                n                                                  o
+                                                                b xk .
+      ∂ϕ(x) = v ∈ Rn : ∃xk → x, v k → v with ϕ xk → ϕ(x), v k ∈ ∂ϕ
+
+By convention, if x ∈/ dom(ϕ), then ∂ϕ(x) = ∅. The domain of ∂ϕ is defined as
+dom(∂ϕ) = {x ∈ Rn : ∂ϕ(x) 6= ∅} . For the indicator function δS : Rn → {0, +∞}
+associated with the non-empty closed set S ⊆ Rn , we have
+                                                
+       b                n          hv, y − xi
+       ∂δS (x) = v ∈ R : lim sup              ≤0      and ∂δS (x) = NS (x)
+                          y→x,y∈S ky − xk
+
+for any x ∈ S, where NS (x) is the normal cone to S at x.
+     The function ϕ is prox-bounded [46, Definition 1.23] if there exists λ > 0 such that
+                          1
+eλ ϕ(x) := inf y {ϕ(y) + 2λ ky − xk2 } > −∞ for some x ∈ Rn . The supremum of the set
+of all such λ is the threshold λϕ of prox-boundedness for ϕ. The function ϕ is prox-
+regular [46, Definition 13.27] at x̄ for v̄ if ϕ is finite and locally lower semicontinuous
+at x̄ with v̄ ∈ ∂ϕ(x̄), and there exist ε > 0 and ρ ≥ 0 such that
+                                               ρ
+(2.2)             ϕ(x′ ) ≥ ϕ(x) + hv, x′ − xi − kx′ − xk2 , ∀x′ ∈ B(x̄, ε),
+                                               2
+when v ∈ ∂ϕ(x), kv − v̄k < ε, kx − x̄k < ε, ϕ(x) < ϕ(x̄) + ε. If the above inequality
+holds for all v̄ ∈ ∂ϕ(x̄), ϕ is said to be prox-regular at x̄. Note that the inequality
+(2.2) holds for all x′ ∈ dom(ϕ) and v ∈ ∂ϕ(x) with a uniform ρ if ϕ is weakly convex.
+It follows from [46, Exercise 13.35] that the summation of a smooth function and a
+prox-regular function is prox-regular as well.
+     For prox-regular functions, we have the following fact.
+     Proposition 2.1. ([46, Proposition 13.37], [28, Lemma 6.3]) Let ϕ : Rn → R̄
+be proper, lower semicontinuous, and prox-bounded with threshold λϕ . Suppose ϕ is
+finite and prox-regular at x̄ for v̄ ∈ ∂ϕ(x̄). Then for any sufficiently small γ ∈ (0, λϕ ),
+the proximal mapping proxγϕ is single-valued, monotone, and Lipschitz continuous
+around x̄ + γv̄ and satisfies the condition proxλϕ (x̄ + γv̄) = x̄.
+     Our proposed prox-regularity condition is a stronger version of the well-known
+prox-regularity condition in optimization theory. Specifically, our condition requires
+the proximal operator to be single-valued, monotone, and Lipschitz continuous for
+a compact region C with a uniform γ. As shown later, the uniformity of γ plays a
+critical role in determining the lower bound of step sizes in algorithmic design.
+    2.2. Concepts of stationarity and their relationship. There are two defini-
+tions of stationarities based on the subdifferential and the proximal gradient iteration.
+      • Critical point: x is a critical point if
+
+          (2.3)                    0 ∈ ∂ϕ(x) = ∇f (x) + ∂h(x).
+
+        • Fixed point of the proximal mapping:
+
+          (2.4)                       x ∈ proxth (x − t∇f (x)),
+
+         where t > 0.
+It follows from the definition of proxth that any point x satisfying (2.4) yields 0 ∈
+∇f (x) + ∂h(x), which implies x is also a critical point. Inversely, a critical point may
+not satisfy (2.4) due to the nonconvexity of h. Therefore, equation (2.4) defines a
+stronger stationary point than (2.3).
+        A PROJECTED SSN FOR NONCONVEX AND NONSMOOTH PROGRAMS                         7
+
+    2.3. Semismoothness. By the Rademacher’s theorem, a locally Lipschitz op-
+erator is almost everywhere differentiable. For a locally Lipschitz F , denote by DF
+the set of the differential points of F . The B-subdifferential at x is defined as
+                                                                 
+                                            k
+                                               k          k
+                     ∂B F (x) := lim J x | x ∈ DF , x → x ,
+                                 k→∞
+
+where J(x) represents the Jacobian of F at the differentiable point x. Obviously,
+∂B F (x) may not be a singleton. The Clarke subdifferential ∂C F (x) is defined as
+
+                              ∂C F (x) = conv (∂B F (x)) ,
+
+where conv(A) represents the closed convex hull of A. A locally Lipschitz continuous
+operator F is called semismooth at x if
+     • F is directional differentiable at x.
+     • For all d and J ∈ ∂C F (x + d), it holds that
+
+                         kF (x + d) − F (x) − Jdk = o(kdk), d → 0.
+
+We say F is semismooth if F is semismooth for any x ∈ Rn . If f is twice continuously
+differentiable and proxth is single-valued, Lipschitz continuous, and semismooth with
+respect to its B-subgradient D(x), one can verify that if I − t∇2 f (x) is nonsingular,
+the operator F (x) := proxth (x − t∇f (x)) − x is semismooth with respect to
+
+(2.5)                M (x) := {I − D(I − t∇2 f (x)) : D ∈ D(x)}
+
+by using the definition of semismoothness [11].
+   3. Semismooth and strongly prox-regular functions. Let us verify the
+semismoothness and the strongly prox-regularity condition for some typical nonconvex
+nonsmooth functions h.
+    3.1. Weakly convex function. Following [41], one can verify that the strong
+prox-regularity holds for ρ-weakly convex functions if t ≤ 1/ρ. The semismoothness
+of the proximal operator of a weakly convex function generally does not hold, which
+happens in the convex case as well. While two popular nonconvex regularizers for
+reducing bias are the minimax concave penalty (MCP) [56] and the smoothly clipped
+absolute deviation [19], the semismoothness is satisfied. Specifically, the MCP is
+defined as                         (          2
+                                     λ|x| − x2θ , |x| ≤ θλ,
+                        hλ,θ (x) := θλ2
+                                      2 ,          otherwise,
+where λ and θ are two positive parameters. It is weakly convex with modulus ρ = θ−1 .
+If t < θ, the closed-form expression of the proximal operator is
+                                   
+                                    0,
+                                                   |x| < tλ,
+                       proxth (x) = x−λt  sign(x)
+                                        1−(t/θ)   , tλ ≤ |x| ≤ θλ,
+                                   
+                                   
+                                     x,             |x| > θλ.
+
+The semismoothness property of the MCP regularizer is presented in [48]. Anal-
+ogously, one can also verify the weak convexity of the SCAD regularizer and the
+semismoothness of its proximal operator. We refer to [7] and [48] for the details.
+Numerical results in [48] exhibit the efficiency of semismooth Newton methods.
+8         JIANG HU, KANGKANG DENG, JIAYUAN WU, AND QUANZHENG LI
+
+
+     3.2. Smooth and compact embedded manifold. Since any smooth manifold
+is a proximally smooth set, there exists a neighborhood X (r) of the form (1.2) such
+that the projection is single-valued, Lipschitz continuous, and monotone [13, Theo-
+rem 4.8]. On the other hand, the projection onto smooth and compact embedded
+manifold is also a smooth mapping [20] on X (r). Putting them together, we conclude
+that the indicator function is strongly prox-regular and the corresponding projection
+operator is smooth over X (r). For a special sphere-constrained smooth optimization
+problem, the Bose-Einstein condensates, we will show the numerical superiority of
+our proposed method using strong prox-regularity and semismoothness. For general
+smooth optimization problems with orthogonal constraints, we refer the reader to [21]
+for the calculations of the generalized Jacobian of the polar decomposition.
+    3.3. Two specific oblique manifold related nonconvex functions. We
+shall show that the nonconvex and nonsmooth functions (1.4) and (1.6) satisfy the
+strong prox-regularity and semismoothness.
+    Lemma 3.1. The functions h defined in both (1.4) and (1.6) are strongly prox-
+regular and their proximal operators are semismooth. Specifically,
+                                                                               1
+     (i) Let C1 = Ob(n, p), kV k2,∞ := maxi=1,2,...,p kVi k2 , and γ1 = (λ+1)n     . The
+         function h(X) = λkXk1 + δOb(n,p) (X) is strongly prox-regular with respect to
+         C1 , k · k2,∞ and γ1 . Moreover, the proximal mapping proxth is semismooth
+         over the set D1 = {X + tV : X ∈ C1 , kV k2,∞ = 1, 0 ≤ t ≤ γ1 }.
+    (ii) Let C2 = Ob+ (n, p) and 0 < γ2 < 1. The function h(X) = δOb+ (n,p) (X) is
+         strongly prox-regular with respect to C2 , k · k and γ2 . Moreover, the proximal
+         mapping proxth is semismooth over the set D2 = {X +tV : X ∈ C2 , kV k2,∞ =
+         1, 0 ≤ t ≤ γ2 }.
+    Proof. Let us prove (i) and (ii), respectively.                 √
+    (i) Note that for any vector x ∈ Rn with kxk2 = 1, kxk∞ ≥ 1/ n. Following
+        from the definition of the proximal mapping (1.4), we have for t ≤ γ1 , the
+        proximal mapping proxth is single-valued and Lipschitz continuous over D1 .
+        In addition, its directional derivative at X along U ∈ Rn×p
+
+                                              Ui−    w̃− (w̃i− )⊤ Ui−
+                            (D(X)[U ])i =      −    − i               ,
+                                            kw̃i k2      kw̃i− k32
+
+        where w̃i− = wi− ⊙ sign(Xi ), Ui− = Ui ⊙ 1wi ≤0 , and 1a≤0 returns 1 if a ≤ 0
+        and 0 otherwise. Due to the Cauchy inequality, it holds that
+                                                                         
+              h(D(X)[U ])i , Ui i = kUi− k22 kw̃i− k22 − ((w̃i− )⊤ Ui− )2 /kw̃i− k32 ≥ 0.
+
+        Then the elements of generalized Jacobian of proxh at X are positive semidef-
+        inite. The monotonicity of proxth follows from the positive semidefiniteness
+        [47, Proposition 2.1].
+        Since the proximal mapping (1.4) is separable with respect to the columns
+        in X, its semismoothness property can be reduced to the case of p = 1.
+        Note that the nondifferential points of proxth are in the set A := {x ∈ Rn :
+        ∃i, |xi | = λt}. At a nondifferentiable point x ∈ A, let d ∈ Rn be a direction.
+        Without loss of generality, assume xi = tλ and |xj | 6= tλ for all j 6= i.
+                                                                   −      − ⊤
+        If di > 0, we have ∂proxth (x + d) = diag(1   w̃<0 )
+                                                 kw̃ − k2    − w̃kw̃(w̃− k3) =: J(x + d),
+                                                                          2
+
+        with w̃− = min(λt − |x + d|, 0) ⊙ sign(x). Define d˜j = dj if j 6= i and 0
+        A PROJECTED SSN FOR NONCONVEX AND NONSMOOTH PROGRAMS                            9
+
+                                                          ˜ J(x + d) = J(x + d)
+        otherwise. Note that proxth (x + d) = proxth (x + d),                ˜ and
+                           ˜ ˜
+        J(x + d)d = J(x + d)d. Thus,
+                           kproxth (x + d) − proxth (x) − J(x + d)dk
+                          =kprox (x + d)˜ − prox (x) − J(x + d) ˜ dk
+                                                                  ˜
+                                  th               th
+
+                          =o(k ˜
+                              dk) = o(kdk).
+         One can draw a similar conclusion for the case di < 0. Combining them
+         together, we conclude that proxth is semismooth.
+    (ii) It follows from the definition of the proximal mapping (1.6) that proxth (X) is
+         single-valued and Lipschitz continuous over D2 . Furthermore, its directional
+         derivative of proxth (X) at X along U ∈ Rn×p is
+                                             Ui+    X + (Xi+ )⊤ Ui+
+                            [D(X)[U ]]i =     +    − i              ,
+                                            kXi k2     kXi+ k32
+        where Ui+ = Ui ⊙ 1Xi >0 + Ui ⊙ s, and si returns 1 if Xij = 0, Ui > 0 and 0
+        otherwise. Due to the Cauchy inequality, it holds that
+                                                                      
+              h(D(X)[U ])i , Ui i = kUi+ k22 kXi+ k2 − ((Xi+ )⊤ Ui+ )2 /kXi+k32 ≥ 0.
+        Then the elements of generalized Jacobian of proxth at X are positive semi-
+        definite. Consequently, it is monotone. Analogous to the case above, one can
+        prove the semismooth property of proxth .
+The strong prox-regularity and semismoothness established in the above lemma allow
+us to design efficient second-order methods for solving the applications in Subsection
+1.1. Corresponding numerical experiments will be conducted in Section 6.
+    4. A projected Semismooth Newton method. To solve (1.1), the proximal
+gradient method is
+(4.1)
+                                   1
+xk+1 ∈ arg min ∇f (xk ), x − xk +     kx − xk k22 + h(x) = proxtk h (xk − tk ∇f (xk )),
+          x                       2tk
+where tk > 0 is the step size depending on the Lipschitz constant of ∇f . Since h is
+nonconvex, proxtk h is usually a set-valued mapping. To accelerate (4.1), the author
+[55] investigates the techniques of extrapolation and nonmonotone line search.
+     If h is strongly prox-regular, the operator proxth (xk − t∇f (xk )) is single-valued,
+Lipschitz continuous, and monotone (SLM) whenever kt∇f (xk )k ≤ γ and xk belongs
+to the compact set C. To ensure the compactness of the sequence {xk }, one usually
+investigates the coercive property and the descent property of ϕ. Specifically, any
+level set {x : ϕ(x) ≤ α} with α ∈ R is compact for a coercive ϕ. If the sequence
+{ϕ(xk )} is decreasing, {xk } ⊂ {x : ϕ(x) ≤ ϕ(x0 )} is a compact set. Moreover, the
+norm k∇f (x)k is upper bounded over {x : ϕ(x) ≤ ϕ(x0 )} due to the smoothness.
+Denote by L the upper bound of k∇f (x0 )k. The proximal operator proxth is SLM if
+     γ
+t≤ L   . For this choice of t, we are able to design a second-order method to solve the
+fixed point equation:
+(4.2)                    0 = F (x) := x − proxth (x − t∇f (x)),
+where t is set as min{γ, 1}/L. It follows the SLM property of proxth and twice
+continuous differentiability of f that F is single-valued, Lipschitz continuous, and
+semismooth.
+10         JIANG HU, KANGKANG DENG, JIAYUAN WU, AND QUANZHENG LI
+
+
+    Since F is semismooth, we propose a semismooth Newton method for solving
+(1.1). One typical benefit of second-order methods is the superlinear or faster local
+convergence rate. Specifically, we first solve the linear system
+
+(4.3)                          (M k + µk I)dk = −F (xk ),
+
+where M k ∈ M (xk ) defined by (2.5) is a generalized Jacobian and µk = κkF (xk )k
+with a positive constant κ. The semismooth Newton step is then defined as
+
+(4.4)                            z k = Pdom(h) (xk + dk ),
+
+where the projection onto dom(h) is necessary for the globalization due to the non-
+convexity of h. We remark that the strong prox-regularity in Definition 1.1 is crucial
+for the design of semismooth Newton methods. For a general prox-regular function
+h, we know from Proposition 2.1 that for v ∈ ∂h(x), the proximal operator proxth
+is a singleton and Lipschitz continuous around x + tv for sufficiently small t. Since
+∇f (x) could be far away from ∂h(x), the proximal operator proxth (x − t∇f (x)) may
+not be a singleton. On the other hand, a uniform t for all iterates may not exist. This
+non-singleton property causes difficulty in designing second-order methods.
+     Note that the pure semismooth Newton step is generally not guaranteed to con-
+verge from arbitrary starting points. For globalization, we switch to the proximal
+gradient step when the semismooth Newton step does not decrease the norm of the
+residual (4.2) or increases the objective function value to a certain amount. To be
+specific, the Newton step z k is accepted if the following conditions are simultaneously
+satisfied:
+
+(4.5)                     kF (z k )k ≤ νρk ,
+(4.6)                        ϕ(z k ) ≤ ϕ(xk ) + ηρ1−q    k q
+                                                  k kF (z )k ,
+
+where ρk is the normal of the residual of the last accepted Newton iterate until k with
+an initialization ρ0 > 0, η > 0, and ν, q ∈ (0, 1). Otherwise, the semismooth Newton
+step z k fails, and we do a proximal gradient step, i.e.,
+
+(4.7)                xk+1 = proxth (xk − t∇f (xk )) = xk − F (xk ).
+
+Due to the choice of t = min{γ, 1}/L, we will show in the next section that there is a
+sufficient decrease in the objective function value ϕ(xk+1 ). Under the BD-regularity
+condition (Any element of ∂B F (x∗ ) at the stationary point x∗ is nonsingular [43, 42]),
+we show in the next section that the semismooth Newton steps will always be accepted
+when the iterates are close to the optimal solution. The detailed algorithm is presented
+in Algorithm 4.1.
+     5. Convergence analysis. In this section, we will present the convergence prop-
+erties of the proposed projected semismooth Newton method, i.e., Algorithm 4.1. It
+consists of two parts, the global convergence to a stationary point from any starting
+point and the local superlinear convergence.
+     5.1. Global convergence. First of all, we introduce the following assumptions.
+     Assumption 5.1. For problem (1.1), we assume
+      • the function f is twice continuously differentiable, its gradient ∇f is Lipschitz
+        continuous with modulus L > 0.
+      • the function h is strongly prox-regular with respect to C and γ.
+          A PROJECTED SSN FOR NONCONVEX AND NONSMOOTH PROGRAMS                       11
+
+Algorithm 4.1 A projected semismooth Newton method for solving (1.1)
+Input: The constants L > 0, γ > 0, ν ∈ (0, 1), q ∈ (0, 1), η > 0, ρ0 > 0, κ > 0, and
+    an initial point x0 ∈ Rn , set k = 0.
+ 1: while the condition is not met do
+ 2:   Calculate the semismooth Newton direction dk by solving the linear equation
+
+                                 (M (xk ) + µk I)dk = −F (xk ).
+
+
+ 3:   Set z k = Pdom(h) (xk + dk ). If the conditions (4.5) and (4.6) are satisfied, set
+      xk+1 = z k . Otherwise, set xk+1 = xk − F (xk ).
+ 4:   Set k = k + 1.
+ 5: end while
+
+
+
+       • the function ϕ is bounded from below and coercive.
+    With the above assumption, the proximal gradient step (4.7) leads to a sufficient
+decrease on ϕ.
+    Lemma 5.2. Suppose that Assumption 5.1 holds. Then for any tk ∈ (0, L1 ] we
+have
+                                            
+                                      1    L
+(5.1)               k
+                 ϕ(x ) − ϕ(xk+1
+                                )≥       −     kxk+1 − xk k2 .
+                                     2tk   2
+
+      Proof. It follows from the optimality of xk+1 that
+                                        1
+               ∇f (xk ), xk+1 − xk +       kxk+1 − xk k2 + h(xk+1 ) ≤ h(xk ).
+                                       2tk
+By Assumption 5.1 and tk ∈ (0, L1 ), we have
+                                                           L
+  f (xk+1 ) + h(xk+1 ) ≤ f (xk ) + ∇f (xk ), xk+1 − xk + kxk+1 − xk k2 + h(xk+1 )
+                                                         2
+                                              L    1
+                       ≤ f (xk ) + h(xk ) +     −       kxk+1 − xk k2 .
+                                              2   2tk
+The proof is completed.
+    From the above lemma, the convergence of the proximal gradient method for
+solving (1.1) can be obtained by the coercive property of ϕ. When the projected
+semismooth Newton update z k is accepted, the function value ϕ(z k ) may increase
+while the residual decreases as guaranteed by (4.5) and (4.6). This allows us to show
+global convergence.
+   Theorem 5.3. Let {xk } be the iterates generated by Algorithm 4.1. Suppose that
+Assumption 5.1 holds. Let tk ≡ t ∈ (0, min(γ, 1)/L], Then we have
+
+                                    lim kF (xk )k = 0.
+                                   k→∞
+
+    Proof. If xk+1 is obtained by the proximal gradient update, it holds from Lemma
+5.2 that
+                                                   
+                                             1    L
+(5.2)                  ϕ(xk ) − ϕ(xk+1 ) ≥      −     kF (xk )k2 .
+                                             2t   2
+12          JIANG HU, KANGKANG DENG, JIAYUAN WU, AND QUANZHENG LI
+
+
+It follows the Lipschitz properties of proxth and ∇f (x) that F is Lipschitz continuous.
+Let LF be the Lipschitz constant of F . From the triangle inequality, we have
+
+            kF (xk+1 )k ≤ kF (xk )k + kF (xk+1 ) − F (xk )k ≤ (LF + 1)kF (xk )k.
+
+Plugging the above inequality into (5.2) leads to
+
+(5.3)                            ϕ(xk ) − ϕ(xk+1 ) ≥ c1 kF (xk+1 )k2 ,
+             1
+                   
+where c1 := 2t − L2 (LF 1+1)2 > 0.
+   If the Newton update z k is accepted, the conditions (4.5) and (4.6) imply that
+
+        ϕ(xk ) − ϕ(xk+1 ) ≥ −ηρ1−q
+                               k kF (x
+                                      k+1 q
+                                         )k
+                            = c1 kF (xk+1 )k2 − (c1 kF (xk+1 )k2−q + ηρ1−q
+                                                                       k )kF (x
+                                                                               k+1 q
+                                                                                  )k
+
+and ρk+1 = kF (xk+1 )k ≤ νρk . Since ρk ∈ (0, ρ0 ) for all k, c1 kF (xk+1 )k2−q + ηρ1−q
+                                                                                    k   is
+bounded by a constant, denoted by c2 . Hence, for the projected semismooth Newton
+step, it holds
+
+(5.4)                     ϕ(xk ) − ϕ(xk+1 ) ≥ c1 kF (xk+1 )k2 − c2 ρqk+1 .
+
+Combining (5.3) and (5.4), we have
+                            K
+                            X                                K
+                                                             X                         X
+     ϕ(x0 ) − ϕ(xK+1 ) =          (ϕ(xk ) − ϕ(xk+1 )) ≥ c1         kF (xk+1 )k2 − c2          ρqk+1 ,
+                            i=1                              k=0                       k∈KN
+
+where KN ⊂ {1, 2, . . . , K + 1} consists of the indices where the projected semismooth
+                                                          P                 P
+Newton updates are accepted. It is easy to see that k∈KN ρqk+1 ≤ ρq0 K+1       k=1 ν
+                                                                                     qk
+                                                                                        =
+ρq0 (1−ν q(K+1) )    ρq
+       1−ν        ≤ 1−ν0 q . Therefore,
+
+                          K
+                          X                                              c2 ρp0
+                     c1         kF (xk+1 )k2 ≤ ϕ(x0 ) − ϕ(xK+1 ) +              .
+                                                                        1 − νp
+                          k=0
+
+Since ϕ is bounded from below, we have
+                                          ∞
+                                          X
+                                                kF (xk )k2 ≤ ∞,
+                                          k=0
+
+which implies that limk→∞ kF (xk )k = 0. We complete the proof.
+    5.2. Local superlinear convergence. The local superlinear convergence of
+the semismooth Newton update has been studied in [45, 44, 53]. The difficulties in
+our case lie in the extra nonconvex projection operator Pdom(h) and the switching
+conditions (4.5) and (4.6). We make the following assumptions.
+      Assumption 5.4. Let {xk } be the iterates generated by Algorithm 4.1.
+     (A1) The iterate xk converges to x∗ with F (x∗ ) = 0, as k → ∞.
+     (A2) The Hessian ∇2 f is continuous around x∗ .
+     (A3) The mapping F is semismooth at x∗ . In addition, there exists C > 0 such that
+          each element M ∈ M (x∗ ) defined by (2.5) is nonsingular with kM −1 k ≤ C.
+        A PROJECTED SSN FOR NONCONVEX AND NONSMOOTH PROGRAMS                                   13
+
+  (A4) The function ϕ is Lipschitz continuous over dom(h) with modulus Lϕ , i.e.,
+       for all x, y ∈ dom(h),
+                                 |ϕ(x) − ϕ(y)| ≤ Lϕ kx − yk.
+     Since the convergence of {kF (xk )k} is proved in Theorem 5.3, any accumulation
+point of {xk } has zero residual. The Assumption (A1) reads that the full sequence
+{xk } is convergent. The Assumption (A2) holds for any twice continuously differ-
+entiable f . The Assumption (A3) is the standard BD-regularity condition used in
+[43, 42, 40, 53].
+     For the projection operator Pdom(h) in Algorithm 4.1, we prove the following
+bounded property, which has also been used in the convergence rate analysis for the
+generalized power method for the group synchronization problems [38, Lemma 1] [36,
+Proposition 3.3] [37, Lemma 2].
+    Proposition 5.5. For all x ∈ Rn and y ∈ dom(h), it holds kPdom(h) (x) − yk ≤
+2kx − yk.
+    Proof. Following the definition of Pdom(h) , we have
+
+            kPdom(h) (x) − yk ≤ kPdom(h) (x) − xk + kx − yk ≤ 2kx − yk.
+
+     The following lemma shows that the switching conditions (4.5) and (4.6) are
+satisfied by the projected semismooth Newton update when k is large enough.
+    Lemma 5.6. Let {xk } be the iterates generated by Algorithm 4.1. Suppose that
+Assumptions 5.1 and 5.4 hold. Then for sufficiently large k, the Newton update z k is
+always accepted.
+                                                                         1
+                                                                                   
+                                                       1                η 1−q
+    Proof. Let us first define a constant γF ∈ 0, min 8C , 32Cν2 LF ,          1      ,
+                                                                      32C 2 (Lϕ 3q C q ) 1−q
+where C, ν, η, q, LF , Lϕ are defined previously. It follows from [43, Lemma 2.6] and
+(A3) that there exists ε > 0 such that for any x ∈ B(x∗ , ε) and M ∈ M (x),
+(5.5)
+kF (x) − F (x∗ ) − (M + κkF (x)kI)(x − x∗ )k ≤ γF kx − x∗ k, k(M + κkF (x)kI)−1 k ≤ 2C.
+For the projected semismooth Newton update z k = Pdom(h) (xk −(Mk +µk I)−1 F (xk )),
+it hold that
+         kz k − x∗ k = kPdom(h) (xk − (Mk + µk I)−1 F (xk )) − x∗ k
+(5.6)               ≤ 2k(Mk + µk I)−1 (F (xk ) − F (x∗ ) − (Mk + µk I)(xk − x∗ ))k
+                    ≤ 4γF Ckxk − x∗ k,
+
+where we assume xk ∈ B(x∗ , ε). Due to the choice of γF , we have z k ∈ B(x∗ , ε). Note
+that
+(5.7)     kxk − x∗ k ≤ kz k − x∗ k + kz k − xk k ≤ 4γF Ckxk − x∗ k + 4CkF (xk )k.
+Then
+                                              4C
+(5.8)                      kxk − x∗ k ≤              kF (xk )k.
+                                           1 − 4γF C
+Combining (5.6) and (5.8) implies
+                                            16γF C 2
+(5.9)                      kz k − x∗ k ≤             kF (xk )k.
+                                           1 − 4γF C
+14           JIANG HU, KANGKANG DENG, JIAYUAN WU, AND QUANZHENG LI
+
+
+Hence,
+(5.10)
+                                                               16γF C 2 LF
+     kF (z k )k = kF (z k ) − F (x∗ )k ≤ LF kz k − x∗ k ≤                  kF (xk )k ≤ νkF (xk )k.
+                                                                1 − 4γF C
+In addition, note that
+                                                                                        
+     kz k − x∗ k = k(Mk + µk I)−1 F (z k ) − F (x∗ ) − (Mk + µk I)(z k − x∗ ) − F (z k ) k
+                 ≤ 2γF Ckz k − x∗ k + 2CkF (z k )k.
+This gives
+                                                    2C
+(5.11)                          kz k − x∗ k ≤              kF (z k )k.
+                                                 1 − 2γF C
+The changes between ϕ(z k ) and ϕ(xk ) can be estimated by
+           ϕ(z k ) − ϕ(xk ) ≤ ϕ(z k ) − ϕ(x∗ ) ≤ Lϕ kz k − x∗ k
+                            = Lϕ kz k − x∗ k1−q kz k − x∗ kq
+(5.12)                                       1−q              q
+                                     16γF C 2              2C
+                            ≤ Lϕ                                    kF (xk )k1−q kF (z k )kq
+                                    1 − 4γF C          1 − 2γF C
+                            ≤ ηkF (xk )k1−q kF (z k )kq .
+Due to the convergence of residual, for any proximal gradient step index k0 , there
+always exists a k > k0 such that kF (xk )k ≤ ρk . Then all followed iterates are
+projected semismooth Newton steps because of (5.10) and (5.12). This completes the
+proof.
+    The above lemma establishes the local transition to the projected semismooth
+Newton step. Utilizing the semismoothness, we have the locally superlinear conver-
+gence on the iterates generated by Algorithm 4.1.
+    Theorem 5.7. Let {xk } be the iterates generated by Algorithm 4.1. Suppose that
+Assumptions 5.1 and 5.4 hold. Then there exists a finite K > 0, such that for all
+k ≥ K, {xk } converges to x∗ Q-superlinearly.
+   Proof. From Lemma 5.6, there exists a K such that the projected semismooth
+Newton update is accepted for k ≥ K. It follows from the semismoothness of F that
+                kxk+1 − xk k = kPdom(h) (xk − (Mk + µk I)−1 F (xk )) − x∗ k
+                               ≤ 4CkF (xk ) − F (x∗ ) − (Mk + µk I)(xk − x∗ )k
+                               = o(kxk − x∗ k),
+which means {xk } converges to x∗ Q-superlinearly.
+     6. Numerical experiments. In this section, some numerical experiments are
+presented to evaluate the performance of our proposed Algorithm 4.1, denoted by
+ProxSSN. We compare ProxSSN with the existing methods including AManPG and
+ARPG [25]. We also test the proximal gradient descent method (ProxGD for short)
+as in (4.1). Here, a nonmonotone line search with Barzilai–Borwein (BB) step size [5]
+is used for acceleration. Let sk = xk − xk−1 and y k = ∇f (xk ) − ∇f (xk−1 ). The BB
+step sizes are defined as
+                                       sk , sk              2   | sk , y k |
+(6.1)                       βk1 =                   , and β k =               .
+                                    | hsk , y k i |              hy k , y k i
+         A PROJECTED SSN FOR NONCONVEX AND NONSMOOTH PROGRAMS                                15
+
+Given ̺, δ ∈ (0, 1), the nonmonomote Armijo line search is to find the smallest non-
+negative integer ℓ satisfying
+(6.2)
+                                              ̺
+ϕ(proxtk (ℓ)h (xk − tk (ℓ)∇f (xk ))) ≤ Ck +         kproxtk (ℓ)h (xk − tk (ℓ)∇f (xk )) − xk k2 .
+                                            2tk (ℓ)
+
+Here, tk (ℓ) := βk δ ℓ , βk is set to βk1 and βk2 alternatively, and the reference value Ck is
+calculated via Ck = (̟Qk−1 Ck−1 + ϕ(xk ))/Qk where ̟ ∈ [0, 1], C0 = ϕ(x0 ), Qk =
+̟Qk−1 + 1 and Q0 = 1. Once ℓ is obtained, we set tk = βk δ ℓ and the next iterate is
+then given by xk+1 = proxtk h (xk − tk ∇f (xk )).
+     The reasons of not using ManPG [12], RPG [25] or the algorithms proposed in
+[31, 30] is that their performance can not measure up with AManPG or ARPG in
+tests of [25]. For ARPG and AManPG, we use the code provided by [25]1 . The
+codes were written in MATLAB and run on a standard PC with 3.00 GHz AMD R5
+microprocessor and 16GB of memory. The reported time is wall-clock time in seconds.
+    6.1. Sparse principal component analysis. In this subsection, we consider
+the sparse PCA problem (1.3), which can be regarded as a nonsmooth problem on the
+oblique manifold. Let f (X) := kX T AT AX − D2 k2F . AManPG solves the following
+subproblem in each iteration:
+
+                                                              L̃
+              ηX k =     arg min        gradf (X k ), η +        kηk2F + λkX k + ηk1 ,
+                       η∈TX k Ob(n,p)                         2
+
+where L̃ > L with L being the Lipschitz constant of f , gradf (X k ) denotes the Rie-
+mannian gradient of f at X k , and TX Ob(n, p) is the tangent space to Ob(n, p) at X.
+We refer to [12] for more details. In the k-th iteration of ARPG, one need to solve
+the subproblem:
+
+                                                              L̃
+             ηX k =      arg min        gradf (X k ), η +        kηk2F + λkRX k (η)k1 ,
+                       η∈TX k Ob(n,r)                         2
+
+where R denotes a retraction operator on Ob(n, p). The termination condition of
+both AManPG and ARPG is as follows:
+
+(6.3)                                     kL̃ηX k k2 ≤ tol,
+
+where tol > 0 is a given tolorance. The ProxGD and ProxSSN methods are applied
+to solve problem (1.3) by setting f (X) := kX T AT AX − D2 k2F , h(X) = λkXk1 +
+δOb(n,p) (X). ProxGD has the following update rule
+
+                             X k+1 = proxtk h (X k − tk ∇f (X k )).
+
+The following relative KKT condition is set as a stopping criterion for our algorithm
+and ProxGD:
+                              X k − proxtk h (X k − tk ∇f (X k )) F
+(6.4)               err :=                                          ≤ tol.
+                                       tk (1 + kX k kF )
+
+Note that tk is fixed in ProxSSN.
+   1 all codes are available at https://www.math.fsu.edu/∼whuang2/files/RPG v0.2.zip
+16        JIANG HU, KANGKANG DENG, JIAYUAN WU, AND QUANZHENG LI
+
+
+    Implementation details. The parameters of AManPG and ARPG are set the same
+as in [25]. For ProxSSN, we set q = 20, ν = 0.9999, η = 10−6 , t = 1/λmax (AT A),
+and the initial value κ = 1. The maximum number of iterations is 10000. The
+starting point of all algorithms is the leading p right singular vectors of the matrix A.
+Due to the evaluation criterion being different for different algorithms, we first run
+ARPG when (6.3) is satisfied with tol = 10−10 nr or the number of iterations exceeds
+10000, and denote FARPG as the obtained objective value. The other algorithms are
+terminated when the objective value satisfies F (X k ) ≤ FARPG + 10−6 or (6.3) (or
+(6.4)) is satisfied with tol = 10−10 np, or the number of iterations exceeds 10000.
+    In our experiments, the data matrix A ∈ Rm×n is produced by MATLAB function
+randn(m, n), in which all entries of A follow the standard Gaussian distribution. Next,
+we shift the columns of A such that they have zero-mean, and normalize the resulting
+matrix by its spectral norm.
+     6.1.1. Numerical results. In Figure 1, we present the trajectories of the ob-
+jective function values with respect to the wall-clock time for the cases of n = 300
+and n = 400, where ϕmin is the minimum objective value of all algorithms in the
+iterative process. It can be seen that our proposed ProxSSN converges fastest among
+all algorithms. AManPG and ARPG have comparable performances. Figures 2 and
+3 shows the performance of all algorithms under different n, p. We see that all algo-
+rithms have similar objective values, but the consuming time of ProxSSN is the least.
+We present the wall-clock time in the column “time” and the objective function value
+in the column “obj” in Table 1 for different combinations of m, n, p, where similar
+conclusions can be drawn.
+     We also compare the accuracy and efficiency of ProxSSN with other algorithms
+using the performance profiling method proposed in [17]. Let ti,s be some performance
+quantity (e.g. the wall-clock time or the gap between the obtained objective function
+value and ϕmin , lower is better) associated with the s-th solver on problem i. Then,
+one computes the ratio ri,s as ti,s over the smallest value obtained by ns solvers on
+                                ti,s
+problem i, i.e., ri,s := min{ti,s :1≤s≤ns}
+                                           . For τ > 0, the value
+
+                               number of problems where log2 (ri,s ) ≤ τ
+                  πs (τ ) :=
+                                     total number of problems
+indicates that solver s is within a factor 2τ ≥ 1 of the performance obtained by the
+best solver. Then the performance plot is a curve πs (τ ) for each solver s as a function
+of τ . In Figure 4, we show the performance profiles of the criterion, the wall-clock
+time and the gap in the objective function values. In particular, the intercept point
+of the axis “ratio of problems” and the curve in each subfigure is the percentage of
+the faster one among the four solvers. These figures show that both the wall-clock
+time and the gap in the objective function values of ProxSSN are much better than
+other algorithms on most problems.
+
+                          Table 1: Computational results of oblique SPCA
+
+                              ProxSSN          ProxGD      AManPG         ARPG
+            (m, n, p)
+                            time   obj     time     obj  time   obj   time    obj
+         100 / 500 / 10     1.58 1.28380   13.59 1.28380 1.99 1.28380 1.75 1.28380
+         100 / 500 / 15     1.16 1.85986    7.05 1.85986 1.82 1.85986 1.696 1.85986
+         100 / 500 / 20     1.71 2.44963   16.59 2.44963 3.40 2.44963 2.96 2.44963
+         100 / 500 / 25     2.36 3.00555   15.66 3.00555 4.05 3.00555 3.97 3.00555
+         100 / 500 / 30     0.84 3.58139   12.15 3.58139 3.21 3.58139 3.16 3.58139
+        A PROJECTED SSN FOR NONCONVEX AND NONSMOOTH PROGRAMS                                           17
+
+                                ProxSSN            ProxGD         AManPG           ARPG
+               (m, n, p)
+                              time   obj       time     obj    time    obj     time    obj
+          100 / 600 / 10      0.40 1.39524      2.47 1.39524    0.53 1.39524    0.62 1.39524
+          100 / 600 / 15      0.19 2.04237      1.45 2.04237    0.51 2.04237    0.48 2.04237
+          100 / 600 / 20      5.98 2.68717     28.37 2.68875    7.53 2.68717    9.03 2.68717
+          100 / 600 / 25      0.34 3.31583      2.96 3.31583    1.27 3.31583    1.11 3.31583
+          100 / 600 / 30      2.47 3.93575     35.16 3.93579    9.68 3.93580   10.49 3.93580
+          100 / 700 / 10      1.50 1.50657      8.51 1.50657    1.65 1.50657    1.68 1.50657
+          100 / 700 / 15      0.60 2.21769      2.61 2.21769    0.80 2.21769    0.84 2.21769
+          100 / 700 / 20      2.02 2.92664     19.00 2.92664    3.42 2.92664    3.20 2.92664
+          100 / 700 / 25      2.22 3.59936     21.64 3.59936    5.04 3.59936    4.55 3.59936
+          100 / 700 / 30      2.44 4.23529     42.76 4.23540    6.04 4.23529    5.07 4.23529
+          100 / 800 / 10      0.27 1.60610      1.64 1.60610    0.45 1.60610    0.53 1.60610
+          100 / 800 / 15      0.46 2.36806      4.67 2.36806    0.87 2.36806    0.91 2.36806
+          100 / 800 / 20      1.64 3.09902     16.86 3.09902    3.89 3.09902    4.03 3.09902
+          100 / 800 / 25      1.38 3.82806     19.20 3.82806    4.08 3.82806    3.98 3.82806
+          100 / 800 / 30      5.77 4.55643     41.61 4.55681   13.49 4.55644   12.97 4.55644
+          100 / 900 / 10      0.76 1.71069      4.21 1.71069    0.80 1.71069    0.90 1.71069
+          100 / 900 / 15      0.28 2.51949      2.68 2.51949    0.93 2.51949    0.88 2.51949
+          100 / 900 / 20      1.44 3.28293     10.74 3.28294    2.63 3.28294    2.50 3.28294
+          100 / 900 / 25      1.66 4.09218     22.07 4.09218    6.50 4.09218    6.23 4.09218
+          100 / 900 / 30      3.70 4.81562     38.57 4.81896   13.25 4.81563   13.80 4.81563
+         100 / 1000 / 10      1.42 1.80718     10.43 1.80718    1.81 1.80718    1.69 1.80718
+         100 / 1000 / 15      2.38 2.64274     19.57 2.64274    3.65 2.64274    3.45 2.64274
+         100 / 1000 / 20      0.55 3.47447      6.46 3.47447    1.92 3.47447    1.94 3.47447
+         100 / 1000 / 25      2.23 4.25629     29.63 4.25629    6.83 4.25629    6.84 4.25629
+         100 / 1000 / 30      5.37 5.08015     44.92 5.08103   17.01 5.08015   15.79 5.08015
+
+
+    6.2. Sparse least square regression. In this subsection, we consider the
+sparse least-square problem (1.8), which can be regarded as a nonsmooth problem
+on the oblique manifold. We test the same algorithms as in subsection 6.1 for the
+comparisons. All parameters and strategies follow the setup discussed in the last sub-
+section except tol = 10−10 nm. The numerical results are presented in Figures 5-7. In
+general, the overall performance of different methods is similar to the results shown in
+the last subsection. It is clear that ProxSSN is the fastest method for solving problem
+(1.8), both in terms of the objective function value and the wall-clock time. Table
+2 shows the detailed results for different combinations of m, n. We see that Prox-
+SSN compares favorably with the other algorithms and outperforms the first-order
+algorithm ProxGD.
+
+                       Table 2: Computational results of least square regression
+
+                       ProxSSN                ProxGD              AManPG                ARPG
+    (m, n)
+                time         obj       time         obj       time     obj       time        obj
+   20 / 3000    0.04     3.43796e-02   2.92     3.43839e-02   0.07 3.43799e-02   0.07    3.43798e-02
+   20 / 3200    0.18     3.39873e-02   1.07     3.39886e-02   0.08 3.39886e-02   0.09    3.39885e-02
+   20 / 3400    0.11     3.23110e-02   5.61     3.23240e-02   0.26 3.23123e-02   0.29    3.23122e-02
+   20 / 3600    0.17     3.17896e-02   5.18     3.20365e-02   0.24 3.20365e-02   0.27    3.20364e-02
+   20 / 3800    0.05     3.43032e-02   5.94     3.43061e-02   0.24 3.43048e-02   0.27    3.43047e-02
+   20 / 4000    0.09     3.44652e-02   6.07     3.54900e-02   0.36 3.44664e-02   0.42    3.44663e-02
+   20 / 4200    0.21     3.60764e-02   6.34     3.67852e-02   0.43 3.60786e-02   0.50    3.60785e-02
+   20 / 4400    0.11     3.36402e-02   6.49     3.68569e-02   0.60 3.36402e-02   0.80    3.36402e-02
+   20 / 4600    0.13     3.39844e-02   6.59     3.71441e-02   0.92 3.35500e-02   1.32    3.35500e-02
+   20 / 4800    0.16     3.40047e-02   6.90     3.40144e-02   0.34 3.40059e-02   0.42    3.40058e-02
+   20 / 5000    0.06     3.32278e-02   6.90     3.54494e-02   0.86 3.32286e-02   1.22    3.32285e-02
+   30 / 3000    0.05     3.73733e-02   3.28     3.85623e-02   0.18 3.73735e-02   0.18    3.73734e-02
+   30 / 3200    0.05     3.46184e-02   5.82     3.51461e-02   0.28 3.46273e-02   0.31    3.46273e-02
+   30 / 3400    0.08     3.57899e-02   2.21     3.59235e-02   0.14 3.59235e-02   0.15    3.59234e-02
+18          JIANG HU, KANGKANG DENG, JIAYUAN WU, AND QUANZHENG LI
+
+                         ProxSSN                 ProxGD               AManPG                ARPG
+      (m, n)
+                  time         obj       time          obj        time     obj       time        obj
+     30 / 3600    0.17     3.73116e-02    3.56     3.73122e-02    0.17 3.73122e-02   0.20    3.73121e-02
+     30 / 3800    0.14     3.76258e-02    6.57     3.90207e-02    0.63 3.76263e-02   0.83    3.76263e-02
+     30 / 4000    0.03     4.06294e-02    6.83     4.08145e-02    0.31 4.08106e-02   0.37    4.08105e-02
+     30 / 4200    0.08     3.96908e-02    6.98     4.07081e-02    0.40 3.96931e-02   0.48    3.96930e-02
+     30 / 4400    0.03     3.95462e-02    7.57     3.95534e-02    0.27 3.95500e-02   0.30    3.95500e-02
+     30 / 4600    0.10     3.55181e-02    5.54     3.55193e-02    0.20 3.55193e-02   0.22    3.55192e-02
+     30 / 4800    0.11     3.85425e-02    7.67     3.92473e-02    0.59 3.85426e-02   0.81    3.85425e-02
+     30 / 5000    0.14     3.95414e-02    8.00     4.16688e-02    0.77 3.95439e-02   1.15    3.95438e-02
+     50 / 3000    0.05     4.14906e-02    4.46     4.16952e-02    0.23 4.14908e-02   0.24    4.14907e-02
+     50 / 3200    0.03     4.08372e-02    2.60     4.08408e-02    0.17 4.08407e-02   0.18    4.08407e-02
+     50 / 3400    0.12     4.53565e-02    5.64     4.58502e-02    0.18 4.58502e-02   0.19    4.58501e-02
+     50 / 3600    0.05     4.52462e-02    8.17     4.57722e-02    0.35 4.52464e-02   0.43    4.52463e-02
+     50 / 3800    0.06     4.12851e-02    3.47     4.12852e-02    0.19 4.12852e-02   0.23    4.12851e-02
+     50 / 4000    0.08     4.44167e-02   10.12     4.40984e-02    0.82 4.40979e-02   0.40    4.40983e-02
+     50 / 4200    0.23     4.16107e-02   10.48     4.16618e-02    0.60 4.16623e-02   1.26    4.16622e-02
+     50 / 4400    0.13     4.37490e-02   13.72     4.37491e-02    0.62 4.37491e-02   1.13    4.37490e-02
+     50 / 4600    0.07     4.41428e-02    3.45     4.41463e-02    0.31 4.41463e-02   0.42    4.41462e-02
+     50 / 4800    0.44     4.40181e-02   13.08     4.49775e-02    0.96 4.40813e-02   1.51    4.40812e-02
+     50 / 5000    0.18     4.02113e-02   13.16     4.38594e-02    0.91 4.05313e-02   1.35    4.05312e-02
+
+
+
+    6.3. Nonnegative principal component analysis. In this subsection, we
+consider the nonnegative PCA model (1.5) on the oblique manifold. All parame-
+ters of our algorithm are the same as those in subsection 6.1. Since AManPG and
+ARPG cannot achieve our requirement for accuracy in most testing cases, we omit
+them in this experiment. The possible reason is that the convergence of AManPG
+and ARPG relies on the Lipschitz continuity of the nonsmooth part, while it is not
+the case for the indicator function of δX≥0 . Hence, we only compare our algorithm
+with ProxGD. The comparisons are illustrated in Figures 8 and 9 and Table 3 for the
+computational results. Those results show that ProxSSN achieves better results and
+converges much faster to highly accurate solutions compared with ProxGD.
+
+                 Table 3: Computational results of the nonnegative PCA problem (1.5).
+
+                                    ProxSSN                                     ProxGD
+       (n, p)
+                    time        obj       err            iter      time       obj      err         iter
+     500 / 10       0.35     1.166866   1.23e-7        66 (9.2)    2.46    1.166866  2.93e-5      2840
+     500 / 15       0.22     1.619850   6.55e-7        33 (9.5)    1.96    1.619850  2.60e-5      1838
+     500 / 20       0.53     1.942255   8.52e-7        64 (9.8)    4.60    1.942255  2.29e-5      3413
+     500 / 25       0.72     2.300220   7.04e-7        73 (9.8)    10.42   2.300220  1.70e-5      7317
+     500 / 30       0.89     2.523960   6.56e-7        83 (9.9)    15.41   2.523999  2.69e-4      10000
+     500 / 5        0.04     0.592243   8.56e-8        13 (8.8)    0.13    0.592244  4.83e-5       189
+     600 / 10       0.12     1.223420   5.71e-7        20 (9.4)    1.32    1.223420  2.57e-5      1362
+     600 / 15       0.34     1.894680   3.86e-7        47 (9.7)    5.43    1.894680  2.44e-5      4455
+     600 / 20       1.23     2.261036   1.19e-6       130 (9.6)    13.43   2.261036  1.63e-5      9617
+     600 / 25       0.90     2.238704   9.12e-7        91 (9.8)    14.71   2.241462  1.54e-3      10000
+     600 / 30       0.92     2.510240   1.19e-6        94 (9.8)    16.34   2.510453  1.81e-5      10000
+     600 / 5        0.04     0.782584   8.94e-8        12 (9.2)    0.52    0.782584  2.43e-5       757
+     700 / 10       0.48     1.332547   3.06e-7        66 (9.5)    4.74    1.332547  2.90e-5      5031
+     700 / 15       0.23     1.891921   4.99e-7        32 (9.7)    3.09    1.891922  1.61e-5      2448
+     700 / 20       0.35     2.232710   7.31e-7        38 (9.7)    4.07    2.232710  1.86e-5      2787
+     700 / 25       1.00     2.578730   1.39e-6        90 (9.9)    18.99   2.578745  1.61e-4      10000
+     700 / 30       2.01     2.997021   1.90e-6       124 (9.8)    14.99   3.025005  1.36e-5      6748
+     700 / 5        0.09     0.751121   1.23e-7        19 (9.1)    1.06    0.751121  4.40e-5      1475
+     800 / 10       0.62     1.361048   6.58e-7        57 (9.5)    5.33    1.361048  2.53e-5      3805
+     800 / 15       1.07     1.837726   5.13e-7        99 (9.7)    17.68   1.839436  7.48e-4      10000
+           A PROJECTED SSN FOR NONCONVEX AND NONSMOOTH PROGRAMS                                  19
+
+                                 ProxSSN                                  ProxGD
+        (n, p)
+                 time        obj       err          iter     time       obj      err      iter
+    800 / 20     1.50     2.262145   1.20e-6     115 (9.5)   18.80   2.262147  5.92e-5   10000
+    800 / 25     2.30     2.621645   1.51e-6     158 (9.8)   19.63   2.623857  1.42e-4   10000
+    800 / 30     1.58     2.943294   2.20e-6     122 (9.7)   19.78   2.944495  1.71e-3   10000
+    800 / 5      0.07     0.754357   1.28e-7      10 (9.0)   0.31    0.754357  4.35e-5    257
+    900 / 10     0.10     1.374185   3.69e-7      14 (9.3)   1.51    1.374185  2.40e-5   1200
+    900 / 15     0.86     1.933525   1.06e-6      93 (9.7)   7.89    1.933525  1.07e-5   5513
+    900 / 20     1.18     2.360027   1.36e-6     107 (9.7)   17.38   2.360027  1.74e-5   10000
+    900 / 25     1.88     2.773641   1.69e-6     153 (9.8)   19.07   2.777065  3.41e-4   10000
+    900 / 30     1.60     3.157731   2.02e-6     121 (9.8)   21.05   3.159992  3.55e-3   10000
+    900 / 5      0.27     0.770418   2.27e-7      62 (7.9)   1.54    0.770418  2.59e-5   1672
+   1000 / 10     0.64     1.376750   2.84e-7      81 (9.0)   3.50    1.376750  3.47e-5   2719
+   1000 / 15     0.19     2.049750   1.08e-6      21 (9.5)   2.65    2.049750  2.16e-5   1673
+   1000 / 20     1.05     2.581317   1.41e-6      85 (9.7)   18.11   2.581318  2.08e-5   10000
+   1000 / 25     1.30     3.043254   1.18e-6     101 (9.8)   20.56   3.045420  4.82e-4   10000
+   1000 / 30     1.79     3.516861   2.84e-6     129 (9.8)   23.79   3.517976  1.25e-3   10000
+    1000 / 5     0.05     0.804861   2.75e-7      10 (9.0)   0.33    0.804861  3.53e-5    390
+
+
+     6.4. Bose-Einstein condensates. In this subsection, we consider the Bose-
+Einstein condensates (BEC) problem [2, 4, 51]. The total energy in the BEC problem
+is defined as
+                 Z                                                      
+                       1                          β
+(6.5)     E(ψ) =         |∇ψ(x)|2 + V (x)|ψ(x)|2 + |ψ(x)|4 − Ωψ̄(x)Lz (x) dx,
+                  Rn 2                            2
+
+where x ∈ Rd is the spatial coordinate vector, ψ̄ denotes the complex conjugate of
+ψ, Lz = −i(x∂y − y∂x ), V (x) is an external trapping potential, Ω ∈ R is an angular
+velocity, and β is a given constant. Then, the ground state of a BEC is usually defined
+as the minimizer of the following nonconvex minimization problem
+
+(6.6)                                          min E(ψ),
+                                               ψ∈S
+
+where S is the spherical constraint and is defined as
+                                           Z                
+                                                      2
+                     S := ψ | E(ψ) < ∞,         |ψ(x)| dx = 1 .
+                                                      Rd
+
+By using a suitable discretization, such as finite differences or the sine pseudo-spectral
+and Fourier pseudo-spectral (FP) method, we can reformulate the BEC problem as
+follows:
+                                            M
+                                1 ∗      βX
+(6.7)                      min    x Ax +       |xi |4 , s.t. x ∈ S M ,
+                           x∈CM 2        2 i=1
+
+where S M = {x ∈ CM | kxk2 = 1} with a positive integer M and A ∈ CM×M is a
+Hermitian matrix. We refer to [51] for the details.
+   The ProxGD and ProxSSN are applied to problem (6.7) by setting
+                                               M
+                                   1 ∗      βX
+                        f (x) :=     x Ax +       |xi |4 ,   h(x) = δS M (x).
+                                   2        2 i=1
+
+Since problem (6.7) can be seen as a smooth problem on the complex sphere, we
+do comparisons with the adaptive regularized Newton method (ARNT) in [24]. All
+20                   JIANG HU, KANGKANG DENG, JIAYUAN WU, AND QUANZHENG LI
+
+                                                                               100
+
+
+            10-5
+
+                                                                              10-5
+
+
+
+            10-10
+                                                                              10-10
+                                                                ProxSSN                                                         ProxSSN
+                                                                ProxGD                                                          ProxGD
+                                                                AManPG                                                          AManPG
+                                                                ARPG                                                            ARPG
+            10-15                                                             10-15
+                     0          1               2           3             4           0            2              4         6             8
+                                      time elapsed (sec)                                               time elapsed (sec)
+
+
+     Fig. 1. The trajectories of the objective function values with respect to the wall-clock time on
+the sparse PCA problem (1.3) with p = 10, λ = 0.01. Left: n = 300; right: n = 400
+
+            30
+                                                                               10-2
+                         ProxSSN
+            25
+                         ProxGD
+                         AManPG                                                10-4
+            20           ARPG
+
+     time   15                                                                 10-6
+
+            10                                                                                                          ProxSSN
+                                                                                                                        ProxGD
+                                                                               10-8                                     AManPG
+             5
+                                                                                                                        ARPG
+
+             0                                                                10-10
+                 0       200        400    600      800     1000    1200                 0   200       400   600      800   1000    1200
+                                            n                                                                    n
+
+     Fig. 2. Comparisons of wall-clock time and the objective function values on the sparse PCA
+problem (1.3) with p = 20, λ = 0.01 for different n.
+
+            40
+                         ProxSSN                                               10-2
+                         ProxGD                                                              ProxSSN
+            30                                                                               ProxGD
+                         AManPG
+                                                                               10   -4       AManPG
+                         ARPG
+                                                                                             ARPG
+
+     time   20
+                                                                               10-6
+
+            10
+                                                                               10-8
+
+
+             0                                                                10-10
+              10               15           20             25         30           10           15           20        25          30
+                                            p                                                                p
+
+
+     Fig. 3. Comparisons of wall-clock time and the objective function values on the sparse PCA
+problem (1.3) with n = 512, λ = 0.01 for different p.
+
+
+
+parameters of ProxGD and ProxSSN follow the setup discussed in subsection 6.1
+except tol = 10−6 . The parameters of ARNT are the same as in [24], we stop ARNT
+when the Riemannian gradient norm is less than 10−6 or the maximum number of
+iterations 500 is reached. We take d = 2 and V (x, y) = 21 x2 + 12 y 2 . The BEC problem
+is discretized by FP on the bounded domain (−16, 16)2 with β ranging from 500 to
+                                A PROJECTED SSN FOR NONCONVEX AND NONSMOOTH PROGRAMS                                                                                                    21
+
+                            1                                                                                     1
+
+                        0.8                                                                                      0.8
+
+
+
+
+    ratio of problems                                                                        ratio of problems
+                        0.6                                                                                      0.6
+
+
+                        0.4                                                                                      0.4
+                                                                               ProxSSN                                                                                   ProxSSN
+                        0.2                                                    ProxGD                            0.2                                                     ProxGD
+                                                                               AManPG                                                                                    AManPG
+                                                                               ARPG                                                                                      ARPG
+                            0                                                                                     0
+                                0            1               2           3               4                             0        5          10          15      20        25        30
+                                    not more than 2x times worse than the best                                             not more than 2x times worse than the best
+
+
+                                          Fig. 4. The performance profiles on the sparse PCA problem (1.3).
+
+
+
+                            100                                                                                   100
+
+
+
+
+                         10-5                                                                                    10-5
+
+
+
+
+                        10-10                                                                                    10-10
+                                                                               ProxSSN                                                                                    ProxSSN
+                                                                               ProxGD                                                                                     ProxGD
+                                                                               AManPG                                                                                     AManPG
+                                                                               ARPG                                                                                       ARPG
+                        10-15                                                                                    10-15
+                                    0         0.5            1           1.5             2                                 0     0.5        1          1.5         2      2.5       3
+                                                    time elapsed (sec)                                                                     time elapsed (sec)
+
+
+     Fig. 5. The trajectories of the objective function values with respect to the wall-clock time on
+the sparse least square regression (1.8) with m = 20, λ = 0.01. Left: n = 2000; right: n = 3000.
+
+
+                        8
+                                        ProxSSN                                                                   100
+                                                                                                                                       ProxSSN
+                                        ProxGD
+                        6                                                                                                              ProxGD
+                                        AManPG
+                                                                                                                                       AManPG
+                                        ARPG
+                                                                                                                                       ARPG
+
+    time                4
+                                                                                                                  10-5
+
+
+                        2
+
+                                                                                                                 10-10
+                        0
+                        1000              2000         3000        4000            5000                                    0        1000        2000        3000       4000     5000
+                                                         n                                                                                             n
+
+     Fig. 6. Comparisons of wall-clock time and the objective function values on the sparse least
+square regression (1.8) with m = 30, λ = 0.01 for different n.
+
+
+
+
+1000 and Ω = 0, 0.1, 0.25. Following the settings in [51], we use the mesh refinement
+procedure with the coarse meshes (2k + 1) × (2k + 1)(k = 2, · · · , 5) to gradually obtain
+an initial solution point on the finest mesh (26 + 1)× (26 + 1). all algorithms are tested
+22                                  JIANG HU, KANGKANG DENG, JIAYUAN WU, AND QUANZHENG LI
+
+
+                          1                                                                                           1
+
+                         0.8                                                                                         0.8
+
+
+
+
+     ratio of problems                                                                           ratio of problems
+                         0.6                                                                                         0.6
+
+
+                         0.4                                                                                         0.4
+                                                                                 ProxSSN                                                                               ProxSSN
+                         0.2                                                     ProxGD                              0.2                                               ProxGD
+                                                                                 AManPG                                                                                AManPG
+                                                                                 ARPG                                                                                  ARPG
+                          0                                                                                           0
+                               0        1        2           3         4          5          6                             0             5             10         15             20
+                                   not more than 2x times worse than the best                                                  not more than 2x times worse than the best
+
+
+                                    Fig. 7. The performance profiles on the sparse least square regression (1.8).
+
+                                                                                                                                10-3
+                                                                                                                       1
+                          20                                                                                                                                       ProxSSN
+                                                                                                                                                                   ProxGD
+                                         ProxSSN                                                                     0.8
+                                         ProxGD
+                          15
+                                                                                                                     0.6
+
+               time       10
+                                                                                                                     0.4
+
+                           5
+                                                                                                                     0.2
+
+                           0                                                                                           0
+                               0        200        400       600           800        1000                                 0           200       400        600   800       1000
+                                                         n                                                                                             n
+
+   Fig. 8. Comparisons of wall-clock time and the objective function values on the nonnegative
+PCA problem (1.5) with p = 20 for different n.
+
+
+                          1                                                                                           1
+
+                         0.8                                                                                         0.8
+
+
+
+
+     ratio of problems                                                                           ratio of problems
+                         0.6                                                                                         0.6
+
+
+                         0.4                                                                                         0.4
+
+
+                         0.2                                                                                         0.2
+                                                                                 ProxSSN                                                                               ProxSSN
+                                                                                 ProxGD                                                                                ProxGD
+                          0                                                                                           0
+                               0        0.5      1       1.5           2         2.5         3                             0             5             10         15             20
+                                                     x
+                                   not more than 2 times worse than the best                                                   not more than 2x times worse than the best
+
+
+                                       Fig. 9. The performance profiles on nonnegative PCA problem (1.5).
+
+
+
+with mesh refinement and start from the same initial point on the coarsest mesh with
+
+                                               (1 − Ω)φ1 (x, y) + Ωφ2 (x, y)                 φ1 (x, y) + φ2 (x, y)
+           φa (x, y) =                                                        , φb (x, y) =                         ,
+                                              k(1 − Ω)φ1 (x, y) + Ωφ2 (x, y)k               kφ1 (x, y) + φ2 (x, y)k
+                                                             2     2                                                                         2   2
+where φ1 (x, y) = √1π e−(x +y )/2 and φ2 (x, y) = x+iy
+                                                   √ e−(x +y )/2 .
+                                                    π
+                              A PROJECTED SSN FOR NONCONVEX AND NONSMOOTH PROGRAMS                                                                                      23
+
+                        15
+                                                                                                         100                                      ProxSSN
+                                                                                                                                                  ProxGD
+                                                                                                                                                  ARNT
+                        10
+                                                       ProxSSN
+    time                                               ProxGD
+                                                                                                         10-5
+                                                       ARNT
+                         5
+
+
+                                                                                                        10-10
+                         0
+                         200           400       600        800   1000    1200                                    0    200    400       600   800   1000    1200
+                                                        n                                                                               n
+
+
+     Fig. 10. Comparisons of wall-clock time and the objective function values on the BEC problem
+(6.7) with Ω = 0.2 and “b”.
+
+
+                         1                                                                               1
+
+                        0.8                                                                             0.8
+
+
+
+
+    ratio of problems                                                               ratio of problems
+                        0.6                                                                             0.6
+
+
+                        0.4                                                                             0.4
+
+
+                        0.2                                           ProxSSN                           0.2                                            ProxSSN
+                                                                      ProxGD                                                                           ProxGD
+                                                                      ARNT                                                                             ARNT
+                         0                                                                               0
+                              0          1        2           3      4          5                             0          2          4         6        8           10
+                                                  x
+                                  not more than 2 times worse than the best                                       not more than 2x times worse than the best
+
+
+                                             Fig. 11. The performance profiles on the BEC problem (6.7).
+
+
+
+     Table 2 gives detailed computational results. For the first column,“Initial” de-
+notes the type of the initial point, “a” and “b” are φa (x, y) and φb (x, y), respectively.
+For the iteration numbers in our table, “iter” and “siter” denote the outer iterations
+and the average sub-iterations, respectively. Note that ProxGD reaches the maxi-
+mum iteration of 1000, which shows that ProxGD does not converge to the required
+accuracy in all cases. ProxSSN and ARNT find a point with almost the same objec-
+tive function value, while our algorithm ProxSSN is faster than ARNT in most cases.
+Figures 10 and 11 demonstrate the superiority of ProxSSN over ARNT and ProxGD.
+                                                            Table 4: Computational results of BEC
+
+                            ProxSSN                  ProxGD                    ARNT
+    (β, Ω, Initial)
+                   time     obj    iter (siter) time    obj     iter time     obj    iter (siter)
+    500 / 0.00 / a 0.17 9.38492745 2 (46.0) 10.75 9.38492745 1000 0.33 9.38492745 6 (17.3)
+    500 / 0.10 / a 0.94 9.38492744 3 (133.3) 15.13 9.38492746 1000 2.45 9.38492744 7 (61.7)
+    500 / 0.25 / a 1.14 9.38492744 3 (133.3) 12.65 9.38492747 1000 4.74 9.38492744 15 (73.3)
+    500 / 0.00 / b 0.74 9.38492745 3 (133.3) 14.24 9.38492748 1000 1.21 9.38492745 7 (49.9)
+    500 / 0.10 / b 0.89 9.38492744 3 (133.3) 14.39 9.38492746 1000 2.23 9.38492744 8 (60.3)
+    500 / 0.25 / b 0.98 9.38492744 3 (133.3) 12.29 9.38492747 1000 3.50 9.38492744 11 (72.3)
+    600 / 0.00 / a 0.20 10.60175601 3 (95.0) 11.38 10.60175602 1000 0.36 10.60175601 6 (17.2)
+    600 / 0.10 / a 1.01 10.60175601 3 (133.3) 13.75 10.60175604 1000 2.99 10.60175601 8 (57.8)
+    600 / 0.25 / a 1.20 10.60175601 3 (133.3) 12.75 10.60175606 1000 5.09 10.60175601 14 (70.3)
+    600 / 0.00 / b 0.99 10.60175601 3 (133.3) 16.95 10.60175602 1000 1.75 10.60175601 6 (54.0)
+    600 / 0.10 / b 1.07 10.60175601 3 (133.3) 14.52 10.60175604 1000 3.64 10.60175601 11 (52.4)
+    600 / 0.25 / b 1.10 10.60175601 3 (133.3) 12.24 10.60175606 1000 4.61 10.60175601 10 (65.0)
+    700 / 0.00 / a 0.26 11.75508441 3 (95.0) 11.90 11.75508441 1000 0.42 11.75508441 6 (15.2)
+24           JIANG HU, KANGKANG DENG, JIAYUAN WU, AND QUANZHENG LI
+
+                              ProxSSN                  ProxGD                     ARNT
+     (β, Ω, Initial)
+                     time     obj    iter (siter) time    obj     iter time      obj    iter (siter)
+      700 / 0.10 / a 1.02 11.75508441 3 (133.3) 12.30 11.75508444 1000 4.05 11.75508441 6 (57.8)
+      700 / 0.25 / a 1.00 11.75508441 3 (133.3) 11.52 11.75508453 1000 4.81 11.75508441 12 (60.5)
+      700 / 0.00 / b 0.87 11.75508441 3 (133.3) 16.77 11.75508442 1000 1.78 11.75508441 6 (54.8)
+      700 / 0.10 / b 0.93 11.75508441 3 (133.3) 11.83 11.75508444 1000 4.95 11.75508441 9 (47.8)
+      700 / 0.25 / b 1.12 11.75508441 3 (133.3) 11.51 11.75508452 1000 4.93 11.75508441 10 (62.2)
+      800 / 0.00 / a 0.20 12.85654802 3 (95.3) 11.09 12.85654802 1000 0.47 12.85654802 6 (15.0)
+      800 / 0.10 / a 1.06 12.85654802 3 (133.3) 14.40 12.85654804 1000 3.51 12.85654802 12 (55.8)
+      800 / 0.25 / a 1.22 12.85654801 3 (133.3) 12.85 12.85654804 1000 5.24 12.85654801 8 (62.9)
+      800 / 0.00 / b 0.77 12.85654802 3 (133.3) 16.38 12.85654803 1000 1.71 12.85654802 6 (53.5)
+      800 / 0.10 / b 1.02 12.85654802 3 (133.3) 14.80 12.85654804 1000 4.52 12.85654802 9 (49.2)
+      800 / 0.25 / b 1.13 12.85654801 3 (133.3) 12.58 12.85654804 1000 6.63 12.85654801 14 (60.1)
+      900 / 0.00 / a 0.19 13.91448057 3 (91.3) 10.89 13.91448057 1000 0.57 13.91448057 6 (16.0)
+      900 / 0.10 / a 1.10 13.91448057 3 (133.3) 14.24 13.91448058 1000 5.89 13.91448057 14 (51.4)
+      900 / 0.25 / a 1.50 13.91448056 4 (150.0) 14.54 13.91448058 1000 7.22 13.91448056 15 (64.2)
+      900 / 0.00 / b 0.53 13.91448057 2 (100.0) 17.00 13.91448057 1000 2.21 13.91448057 6 (50.2)
+      900 / 0.10 / b 1.07 13.91448057 3 (133.3) 15.21 13.91448058 1000 7.55 13.91448057 10 (53.8)
+      900 / 0.25 / b 1.16 13.91448056 3 (133.3) 12.41 13.91448057 1000 8.21 13.91448056 11 (62.5)
+     1000 / 0.00 / a 0.23 14.93511997 2 (67.0) 8.41 14.93511997 1000 0.90 14.93511997 6 (22.7)
+     1000 / 0.10 / a 8.69 14.93511995 4 (150.0) 11.08 14.93511996 1000 10.38 14.93511995 14 (75.7)
+     1000 / 0.25 / a 4.90 14.93511986 5 (160.0) 11.39 14.93512017 1000 13.75 14.93511986 21 (96.2)
+     1000 / 0.00 / b 2.60 14.93511997 3 (133.3) 12.94 14.93511997 1000 3.98 14.93511997 10 (76.3)
+     1000 / 0.10 / b 9.34 14.93511995 4 (150.0) 11.92 14.93511996 1000 12.44 14.93511995 13 (77.9)
+     1000 / 0.25 / b 2.43 14.93511986 5 (160.0) 11.99 14.93512015 1000 17.62 14.93511986 18 (93.4)
+
+
+
+     7. Conclusion. This paper introduces a new concept of strong prox-regularity
+and validates it over many existing interesting applications, including composite opti-
+mization problems with weakly convex regularizer, smooth optimization problems on
+manifold, and several composite optimization problems on manifold. Then a projected
+semismooth Newton method is proposed for solving a class of nonconvex optimiza-
+tion problems equipped with strong prox-regularity. The idea is to utilize the locally
+single-valued, Lipschitz continuous, and monotone properties of the residual mapping.
+The global convergence and local superlinear convergence results of the proposed algo-
+rithm are presented under standard conditions. Numerical results have convincingly
+demonstrated the effectiveness of our proposed method in various nonconvex compos-
+ite problems, including the sparse PCA problem, the nonnegative PCA problem, the
+sparse least square regression, and the BEC problem.
+
+     Acknowledgements. The authors are grateful to Prof. Anthony Man-Cho So
+for his valuable comments and suggestions.
+
+                                            REFERENCES
+
+ [1] P.-A. Absil, R. Mahony, and R. Sepulchre, Optimization Algorithms on Matrix Manifolds,
+         Princeton University Press, 2009.
+ [2] A. Aftalion and Q. Du, Vortices in a rotating Bose-Einstein condensate: Critical angular
+         velocities and energy diagrams in the thomas-fermi regime, Physical Review A, 64 (2001),
+         p. 063603.
+ [3] M. Balashov and A. Tremba, Error bound conditions and convergence of optimization meth-
+         ods on smooth and proximally smooth manifolds, Optimization, 71 (2022), pp. 711–735.
+ [4] W. Bao and Y. Cai, Mathematical theory and numerical methods for Bose-Einstein conden-
+         sation, Kinetic & Related Models, 6 (2013), p. 1.
+ [5] J. Barzilai and J. M. Borwein, Two-point step size gradient methods, IMA Journal of Nu-
+         merical Analysis, 8 (1988), pp. 141–148.
+ [6] A. Beck, First-order Methods in Optimization, SIAM, 2017.
+ [7] A. Böhm and S. J. Wright, Variable smoothing for weakly convex composite functions, Journal
+         of Optimization Theory and Applications, 188 (2021), pp. 628–649.
+ [8] N. Boumal, An Introduction to Optimization on Smooth Manifolds, Cambridge University
+         Press, 2023.
+         A PROJECTED SSN FOR NONCONVEX AND NONSMOOTH PROGRAMS                                    25
+
+ [9] S. Boyd, N. Parikh, E. Chu, B. Peleato, J. Eckstein, et al., Distributed optimization and
+         statistical learning via the alternating direction method of multipliers, Foundations and
+         Trends® in Machine learning, 3 (2011), pp. 1–122.
+[10] R. H. Byrd, G. M. Chin, J. Nocedal, and F. Oztoprak, A family of second-order methods
+         for convex ℓ1 -regularized optimization, Mathematical Programming, 159 (2016), pp. 435–
+         467.
+[11] Z. X. Chan and D. Sun, Constraint nondegeneracy, strong regularity, and nonsingularity in
+         semidefinite programming, SIAM Journal on Optimization, 19 (2008), pp. 370–396.
+[12] S. Chen, S. Ma, A. M.-C. So, and T. Zhang, Proximal gradient method for nonsmooth
+         optimization over the Stiefel manifold, SIAM Journal on Optimization, 30 (2020), pp. 210–
+         239.
+[13] F. H. Clarke, R. Stern, and P. Wolenski, Proximal smoothness and the lower-C2 property,
+         Journal of Convex Analysis, 2 (1995), pp. 117–144.
+[14] D. Davis and D. Drusvyatskiy, Stochastic model-based minimization of weakly convex func-
+         tions, SIAM Journal on Optimization, 29 (2019), pp. 207–239.
+[15] D. Davis, D. Drusvyatskiy, K. J. MacPhee, and C. Paquette, Subgradient methods for
+         sharp weakly convex functions, Journal of Optimization Theory and Applications, 179
+         (2018), pp. 962–982.
+[16] K. Deng and Z. Peng, A manifold inexact augmented Lagrangian method for nonsmooth
+         optimization on Riemannian submanifolds in Euclidean space, IMA Journal of Numerical
+         Analysis, (2022).
+[17] E. D. Dolan and J. J. Moré, Benchmarking optimization software with performance profiles,
+         Mathematical programming, 91 (2002), pp. 201–213.
+[18] D. Drusvyatskiy, The proximal point method revisited, SIAG/OPT Views and News, 26
+         (2018), pp. 1–7.
+[19] J. Fan, Comments on “wavelets in statistics: A review” by a. antoniadis, Journal of the Italian
+         Statistical Society, 6 (1997), pp. 131–138.
+[20] R. L. Foote, Regularity of the distance function, Proceedings of the American Mathematical
+         Society, 92 (1984), pp. 153–155.
+[21] E. S. Gawlik and M. Leok, Iterative computation of the Fréchet derivative of the polar
+         decomposition, SIAM Journal on Matrix Analysis and Applications, 38 (2017), pp. 1354–
+         1379.
+[22] P. Gong, C. Zhang, Z. Lu, J. Huang, and J. Ye, A general iterative shrinkage and thresh-
+         olding algorithm for non-convex regularized optimization problems, in International Con-
+         ference on Machine Learning, 2013, pp. 37–45.
+[23] J. Hu, X. Liu, Z. Wen, and Y. Yuan, A brief introduction to manifold optimization, Journal
+         of the Operations Research Society of China, 8 (2020), pp. 199–248.
+[24] J. Hu, A. Milzarek, Z. Wen, and Y. Yuan, Adaptive quadratically regularized Newton method
+         for Riemannian optimization, SIAM Journal on Matrix Analysis and Applications, 39
+         (2018), pp. 1181–1207.
+[25] W. Huang and K. Wei, Riemannian proximal gradient methods, Mathematical Programming,
+         (2021), pp. 1–43.
+[26] B. Jiang, X. Meng, Z. Wen, and X. Chen, An exact penalty approach for optimization with
+         nonnegative orthogonality constraints, Mathematical Programming, (2022).
+[27] C. Kanzow and T. Lechner, Globalized inexact proximal Newton-type methods for nonconvex
+         composite functions, Computational Optimization and Applications, 78 (2021), pp. 377–
+         410.
+[28] P. D. Khanh, B. Mordukhovich, and V. T. Phat, A generalized Newton method for subgra-
+         dient systems, arXiv:2009.10551, (2020).
+[29] P. D. Khanh, B. Mordukhovich, V. T. Phat, and B. D. Tran, Globally con-
+         vergent coderivative-based generalized Newton methods in nonsmooth optimization,
+         arXiv:2109.02093, (2021).
+[30] A. Kovnatsky, K. Glashoff, and M. M. Bronstein, MADMM: a generic algorithm for non-
+         smooth optimization on manifolds, in European Conference on Computer Vision, Springer,
+         2016, pp. 680–696.
+[31] R. Lai and S. Osher, A splitting method for orthogonality constrained problems, Journal of
+         Scientific Computing, 58 (2014), pp. 431–449.
+[32] J. D. Lee, Y. Sun, and M. A. Saunders, Proximal Newton-type methods for minimizing
+         composite functions, SIAM Journal on Optimization, 24 (2014), pp. 1420–1443.
+[33] Q. Li, D. McKenzie, and W. Yin, From the simplex to the sphere: Faster constrained opti-
+         mization using the Hadamard parametrization, arXiv:2112.05273, (2021).
+[34] X. Li, D. Sun, and K.-C. Toh, A highly efficient semismooth Newton augmented Lagrangian
+26         JIANG HU, KANGKANG DENG, JIAYUAN WU, AND QUANZHENG LI
+
+
+         method for solving Lasso problems, SIAM Journal on Optimization, 28 (2018), pp. 433–458.
+[35] Y. Li, Z. Wen, C. Yang, and Y. Yuan, A semismooth Newton method for semidefinite pro-
+         grams and its applications in electronic structure calculations, SIAM Journal on Scientific
+         Computing, 40 (2018), pp. A4131–A4157.
+[36] H. Liu, M.-C. Yue, and A. Man-Cho So, On the estimation performance and convergence rate
+         of the generalized power method for phase synchronization, SIAM Journal on Optimization,
+         27 (2017), pp. 2426–2446.
+[37] H. Liu, M.-C. Yue, and A. M.-C. So, A unified approach to synchronization problems over
+         subgroups of the orthogonal group, arXiv:2009.07514, (2020).
+[38] H. Liu, M.-C. Yue, A. M.-C. So, and W.-K. Ma, A discrete first-order method for large-scale
+         MIMO detection with provable guarantees, in 2017 IEEE 18th International Workshop on
+         Signal Processing Advances in Wireless Communications (SPAWC), IEEE, 2017, pp. 1–5.
+[39] R. Mifflin, Semismooth and semiconvex functions in constrained optimization, SIAM Journal
+         on Control and Optimization, 15 (1977), pp. 959–972.
+[40] A. Milzarek and M. Ulbrich, A semismooth Newton method with multidimensional filter
+         globalization for l 1-optimization, SIAM Journal on Optimization, 24 (2014), pp. 298–333.
+[41] J.-J. Moreau, Proximité et dualité dans un espace hilbertien, Bulletin de la Société
+         mathématique de France, 93 (1965), pp. 273–299.
+[42] J.-S. Pang and L. Qi, Nonsmooth equations: Motivation and algorithms, SIAM Journal on
+         Optimization, 3 (1993), pp. 443–465.
+[43] L. Qi, Convergence analysis of some algorithms for solving nonsmooth equations, Mathematics
+         of Operations Research, 18 (1993), pp. 227–244.
+[44] L. Qi and D. Sun, A survey of some nonsmooth equations and smoothing Newton methods, in
+         Progress in optimization, Springer, 1999, pp. 121–146.
+[45] L. Qi and J. Sun, A nonsmooth version of Newton’s method, Mathematical programming, 58
+         (1993), pp. 353–367.
+[46] R. T. Rockafellar and R. J.-B. Wets, Variational analysis, vol. 317, Springer Science &
+         Business Media, 2009.
+[47] S. Schaible et al., Generalized monotone nonsmooth maps, Journal of Convex Analysis, 3
+         (1996), pp. 195–206.
+[48] Y. Shi, J. Huang, Y. Jiao, and Q. Yang, A semismooth Newton algorithm for high-
+         dimensional nonconvex sparse learning, IEEE transactions on neural networks and learning
+         systems, 31 (2019), pp. 2993–3006.
+[49] A. Themelis, L. Stella, and P. Patrinos, Forward-backward envelope for the sum of two
+         nonconvex functions: Further properties and nonmonotone linesearch algorithms, SIAM
+         Journal on Optimization, 28 (2018), pp. 2274–2303.
+[50] Z. Wen and W. Yin, A feasible method for optimization with orthogonality constraints, Math-
+         ematical Programming, 142 (2013), pp. 397–434.
+[51] X. Wu, Z. Wen, and W. Bao, A regularized Newton method for computing ground states of
+         Bose–Einstein condensates, Journal of Scientific Computing, 73 (2017), pp. 303–329.
+[52] G. Xiao and Z.-J. Bai, A geometric proximal gradient method for sparse least squares regres-
+         sion with probabilistic simplex constraint, arXiv:2107.00809, (2021).
+[53] X. Xiao, Y. Li, Z. Wen, and L. Zhang, A regularized semi-smooth Newton method with
+         projection steps for composite convex programs, Journal of Scientific Computing, 76 (2018),
+         pp. 364–389.
+[54] Z. Xu, X. Chang, F. Xu, and H. Zhang, ℓ1/2 regularization: A thresholding representation
+         theory and a fast solver, IEEE Transactions on Neural Networks and Learning Systems,
+         23 (2012), pp. 1013–1027.
+[55] L. Yang, Proximal gradient method with extrapolation and line search for a class of nonconvex
+         and nonsmooth problems, arXiv:1711.06831, (2017).
+[56] C.-H. Zhang, Nearly unbiased variable selection under minimax concave penalty, The Annals
+         of Statistics, 38 (2010), pp. 894–942.
+[57] X.-Y. Zhao, D. Sun, and K.-C. Toh, A Newton-CG augmented Lagrangian method for semi-
+         definite programming, SIAM Journal on Optimization, 20 (2010), pp. 1737–1765.
+[58] Y. Zhou, C. Bao, C. Ding, and J. Zhu, A semi-smooth Newton based augmented Lagrangian
+         method for nonsmooth optimization on matrix manifolds, arXiv:2103.02855, (2021).
+

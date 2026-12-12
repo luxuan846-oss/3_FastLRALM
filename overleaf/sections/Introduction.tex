@@ -8,7 +8,7 @@ In this paper, we study the nonsmooth nonconvex composite problem
 \end{align}
 where \(f\colon\RR^n\to\RR\) is a possibly nonconvex function with a Lipschitz
 continuous gradient, \(\calA\colon\RR^n\to\RR^m\) is a smooth and possibly nonlinear
-mapping, and \blue{\(h\colon\RR^m\to\RR\)} is a \blue{Lipschitz continuous} convex function
+mapping, and \(h\colon\RR^m\to\RR\) is a Lipschitz continuous convex function
 whose proximal mapping is easy to evaluate; the complete assumptions are stated in
 Section~\ref{sec:assumptions}. In this formulation, \(f\) is
 usually a smooth loss or data-fidelity term, whereas \(h\) is a nonsmooth convex function
@@ -52,7 +52,7 @@ This is Problem~\eqref{prob:main} with \(\calA=\bc\) and
 \(h(\bu)=\nu\|[\bu]_+\|_1\).
 
 \subsection{Related work}
-\blue{A common approach to handling} the nonsmooth composition \(h\circ\calA\) in
+A common approach to handling the nonsmooth composition \(h\circ\calA\) in
 Problem~\eqref{prob:main} is to introduce an auxiliary variable \(\by=\calA(\bx)\)
 and reformulate it as the nonlinear constrained problem
 \begin{equation}\label{prob:split}
@@ -62,52 +62,56 @@ Most algorithms for Problems~\eqref{prob:main} and~\eqref{prob:split}, including
 prox-linear~\cite{Drusvyatskiy2019,burke1985descent,lewis2016proximal},
 quadratic penalty~\cite{kong2019complexity,lin2022complexity}, and inexact or
 proximal augmented Lagrangian methods
-(ALMs)~\cite{sahin2019inexact,li2021rate,xie2021proximal}\blue{, including
-manifold  variants~\cite{deng2023manifold,deng2025manial,xu2025rial}}, are
+(ALMs)~\cite{sahin2019inexact,li2021rate,xie2021proximal}, including
+manifold  variants~\cite{deng2023manifold,deng2025manial,xu2025rial}, are
 multi-loop methods that solve an inner subproblem approximately at each outer
 iteration and require precise termination criteria. In large-scale settings,
-single-loop designs become attractive. Existing single-loop \blue{penalty and
+single-loop designs become attractive. Existing single-loop penalty and
 linearized ALM or alternating direction method of multipliers (ADMM)
-methods}~\cite{luSingleLoopGradientDescent2022,sun2024dual_descent_alm_admm,elbourkhissi2025perturbed},
+methods~\cite{luSingleLoopGradientDescent2022,sun2024dual_descent_alm_admm,elbourkhissi2025perturbed},
 however, typically attain an \(\mathcal O(\epsilon^{-3})\) complexity
-\blue{for finding an \(\epsilon\)-KKT point by letting a penalty or regularization
-parameter grow as the accuracy \(\epsilon\) decreases}. As a result, the primal smoothness bound grows \blue{linearly
-with the penalty parameter} and restricts the primal stepsize \blue{accordingly,
-which can slow convergence in practice}. Keeping the penalty
-\blue{constant, that is, independent of both the iteration counter and the
-accuracy,} avoids this growth and is a classical appeal of ALMs over penalty
-methods~\cite{bertsekas1982,nocedal2006numerical}. \blue{In nonconvex optimization,
+for finding an \(\epsilon\)-KKT point by letting a penalty or regularization
+parameter grow as the accuracy \(\epsilon\) decreases. As a result, the primal smoothness bound grows linearly 
+with the penalty parameter and restricts the primal stepsize accordingly,
+which can slow convergence in practice. Keeping the penalty
+constant, that is, independent of both the iteration counter and the
+accuracy, avoids this growth and is a classical appeal of ALMs over penalty
+methods~\cite{bertsekas1982,nocedal2006numerical}. In nonconvex optimization,
 this appeal has been realized under linear constraints, where the smoothed
 proximal ALM with a constant penalty attains
-\(\mathcal O(\epsilon^{-2})\)}~\cite{zhang2022global}. \blue{For general
+\(\mathcal O(\epsilon^{-2})\)~\cite{zhang2022global}. For general
 nonlinear constraints, however, constant-penalty methods attain
-\(\mathcal O(\epsilon^{-2})\) under} uniform linear independence constraint
+\(\mathcal O(\epsilon^{-2})\) under uniform linear independence constraint
 qualification~\cite{elbourkhissi2025linearized,liu2026fixed}
-\blue{or by solving} exact prox-linear subproblems under local
-regularity~\cite{zhu2026nonconvex}. \blue{For} orthogonality constraints, a
-linearized ALM keeps the penalty \blue{constant but} transfers
-\blue{this parameter growth} to a dual regularizer, \blue{so its complexity
-remains} \(\mathcal O(\epsilon^{-3})\)~\cite{zhu2026primal}. Beyond such special structures, \blue{a complexity theory for single-loop ALMs
-with a constant penalty is still lacking for Problem~\eqref{prob:main} with a
-nonlinear \(\calA\)}~\cite{Alacaoglu24a,deng2026augmented}. \blue{For the minimax
+or by solving exact prox-linear subproblems under local
+regularity~\cite{zhu2026nonconvex}. For orthogonality constraints, a
+linearized ALM keeps the penalty constant but transfers
+this parameter growth to a dual regularizer, so its complexity
+remains \(\mathcal O(\epsilon^{-3})\)~\cite{zhu2026primal}. Beyond such special structures, Alacaoglu and
+Wright~\cite{Alacaoglu24a} pose as an important open question whether an ALM with a
+constant penalty and large dual stepsizes can attain
+\(\mathcal O(\epsilon^{-3})\) for deterministic nonlinearly constrained
+nonconvex problems, and a corresponding single-loop complexity theory remains
+lacking for Problem~\eqref{prob:main} with a nonlinear
+\(\calA\)~\cite{deng2026augmented}. For the minimax
 reformulation of Problem~\eqref{prob:main}, multi-loop methods already attain
-\(\mathcal O(\epsilon^{-5/2})\)}~\cite{kong2021accelerated}, \blue{yet the best-known
+\(\mathcal O(\epsilon^{-5/2})\)~\cite{kong2021accelerated}, yet the best-known
 single-loop ALM complexity remains \(\mathcal O(\epsilon^{-3})\). The
 \(\Omega(\epsilon^{-2})\) lower bounds for smooth nonconvex
-problems}~\cite{carmon2020lower} \blue{and affinely constrained composite
-problems}~\cite{liu2026lower} \blue{do not determine whether this rate can be
+problems~\cite{carmon2020lower} and affinely constrained composite
+problems~\cite{liu2026lower} do not determine whether this rate can be
 improved, and existing lower bounds are established for individual single-loop
 primal-dual algorithms under prescribed
-stepsizes}~\cite{mahdavinia2022tight,li2026smoothing}. \blue{This naturally raises the
-following core question, which we aim to answer in this paper:}
+stepsizes~\cite{mahdavinia2022tight,li2026smoothing}. This naturally raises the
+following core question, which we aim to answer in this paper:
 \begin{questionbox}
-  \emph{\blue{Can a single-loop linearized ALM with a constant penalty improve on
-  \(\mathcal O(\epsilon^{-3})\) for Problem~\eqref{prob:main}?}}
+  \emph{Can a single-loop linearized ALM with a constant penalty improve on
+  \(\mathcal O(\epsilon^{-3})\) for Problem~\eqref{prob:main}?}
 \end{questionbox}
-\blue{We answer it affirmatively in two steps, posed as
-\hyperlink{Q1}{\textbf{(Q1)}} and \hyperlink{Q2}{\textbf{(Q2)}} below.}
+We answer it affirmatively in two steps, posed as
+\hyperlink{Q1}{\textbf{(Q1)}} and \hyperlink{Q2}{\textbf{(Q2)}} below.
 
-\subsection{\blue{Main contributions}} 
+\subsection{Main contributions} 
 Writing \(h\) via its convex conjugate recasts Problem~\eqref{prob:main} as the
 nonconvex-linear minimax formulation
 \[
@@ -115,48 +119,49 @@ nonconvex-linear minimax formulation
   \calL(\bx,\bq) := f(\bx)+\langle\bq,\calA(\bx)\rangle-h^*(\bq),
 \]
 whose game-stationary (GS) points coincide with the KKT points
-of Problem~\eqref{prob:main}. Single-loop methods exploiting \blue{this}
-nonconvex-linear structure \blue{reach} \(\mathcal O(\epsilon^{-3})\) through
-\(\epsilon\)-dependent dual regularization~\cite{xu2026rada}.
-\blue{Alternatively,} linearized ALM replaces the exact \(\bx\)-minimization of
+of Problem~\eqref{prob:main}. On Riemannian manifolds, the single-loop RADA
+framework~\cite{xu2026rada} exploits this nonconvex-linear structure
+to reach \(\mathcal O(\epsilon^{-3})\) Riemannian game-stationarity
+complexity through \(\epsilon\)-dependent dual regularization.
+Alternatively, linearized ALM replaces the exact \(\bx\)-minimization of
 classical ALM~\cite{hestenes1969multiplier,powell1969method,rockafellar1973multiplier}
 by one gradient step on the reduced augmented
 Lagrangian~\cite{dhingra2019proximal} and becomes gradient descent-ascent (GDA)
-on a smooth nonconvex-concave (NC-C) minimax problem. \blue{For general smooth NC-C
-minimax problems,} primal smoothing~\cite{zhang2020smoothed} and dual
-perturbation~\cite{lu2020hybrid,xu2023unified} each \blue{give}
-\(\mathcal O(\epsilon^{-4})\) in game stationarity, \blue{as does} doubly smoothed
-GDA~\cite{zheng2023universal}, \blue{while} Perturbed Smoothed
-GDA~\cite{li2026smoothing} \blue{reaches} \(\mathcal O(\epsilon^{-3})\),
-\blue{again through \(\epsilon\)-dependent dual regularization. In this paper,
+on a smooth nonconvex-concave (NC-C) minimax problem. For general smooth NC-C
+minimax problems, primal smoothing~\cite{zhang2020smoothed} and dual
+perturbation~\cite{lu2020hybrid,xu2023unified} each give
+\(\mathcal O(\epsilon^{-4})\) in game stationarity, as does doubly smoothed
+GDA~\cite{zheng2023universal}, while Perturbed Smoothed
+GDA~\cite{li2026smoothing} reaches \(\mathcal O(\epsilon^{-3})\),
+again through \(\epsilon\)-dependent dual regularization. In this paper,
 we introduce the regularized augmented Lagrangian for the nonconvex composite
-problem~\eqref{prob:main},}
+problem~\eqref{prob:main},
 \[
-  \blue{\mathcal P_s(\bx,\blmbd;\bz,\bmu)
+  \mathcal P_s(\bx,\blmbd;\bz,\bmu)
   :=\calD_\rho(\bx,\blmbd)+\frac{1}{2\gamma}\|\bx-\bz\|^2
-  -\frac{1}{2s}\|\blmbd-\bmu\|^2,}
+  -\frac{1}{2s}\|\blmbd-\bmu\|^2,
 \]
-\blue{where \(\calD_\rho\) is the reduced augmented Lagrangian with penalty parameter $\rho > 0$, \(\gamma,s>0\)
+where \(\calD_\rho\) is the reduced augmented Lagrangian with penalty parameter $\rho > 0$, \(\gamma,s>0\)
 are regularization parameters, and \(\bz,\bmu\) are primal and dual centers;
-see Section~\ref{subsec:regularized-al}.} 
-\blue{This regularized formulation leads to our first question:}
+see Section~\ref{subsec:regularized-al}. 
+This regularized formulation leads to our first question:
 \begin{questionbox}
-  \phantomsection\hypertarget{Q1}{\textbf{(Q1)}} \emph{\blue{With a constant
+  \phantomsection\hypertarget{Q1}{\textbf{(Q1)}} \emph{With a constant
   penalty \(\rho\), can a linearized ALM attain
   \(\mathcal O(\epsilon^{-3})\) complexity for Problem~\eqref{prob:main}
   without growing the dual regularization parameter \(s\), and can growing
-  \(s\) alone improve on \(\mathcal O(\epsilon^{-3})\)?}}
+  \(s\) alone improve on \(\mathcal O(\epsilon^{-3})\)?}
 \end{questionbox}
 
 To address \hyperlink{Q1}{\textbf{(Q1)}}, we construct a unified family
 \(\calC_\theta\) of linearized regularized ALMs (LRALM), presented in
-Algorithm~\ref{alg:lralm}, that \blue{alternate} GDA steps on \(\mathcal P_s\)
-\blue{in \((\bx,\blmbd)\)} with \blue{updates of the centers \((\bz,\bmu)\)
-parameterized by constant} \((\alpha,\beta)\in[0,1]^2\).
+Algorithm~\ref{alg:lralm}, that alternate GDA steps on \(\mathcal P_s\)
+in \((\bx,\blmbd)\) with updates of the centers \((\bz,\bmu)\)
+parameterized by constant \((\alpha,\beta)\in[0,1]^2\).
 This family unifies linearized ALM and, when applied to \(\calD_\rho\), Smoothed
 GDA~\cite{zhang2020smoothed}, Perturbed GDA~\cite{lu2020hybrid,xu2023unified},
 doubly smoothed GDA~\cite{zheng2023universal}, and Perturbed Smoothed
-GDA~\cite{li2026smoothing}. Specifically, Theorems~\ref{thm:lower-bound}
+GDA. Specifically, Theorems~\ref{thm:lower-bound}
 and~\ref{thm:lower-bound-fixed-rho} together with
 Propositions~\ref{prop:upper-beta1} and~\ref{prop:upper-beta0} provide a tight
 worst-case complexity characterization
@@ -165,19 +170,19 @@ worst-case complexity characterization
     \qquad\text{and}\qquad
     \underbrace{\Theta(\epsilon^{-3})}_{\rho=\Theta(1),\; s=\Theta(\epsilon^{-1})}
 \]
-\blue{across all constant center movements} \((\alpha,\beta)\in[0,1]^2\). In
-particular, accuracy-independent parameters in \(\calC_\theta\) \blue{remain at}
-\(\Omega(\epsilon^{-4})\), \blue{indicating that \(\epsilon\)-dependent scaling
-is needed within the family to surpass \(\epsilon^{-4}\)}. Keeping \(\rho\)
+across all constant center movements \((\alpha,\beta)\in[0,1]^2\). In
+particular, accuracy-independent parameters in \(\calC_\theta\) remain at
+\(\Omega(\epsilon^{-4})\), indicating that \(\epsilon\)-dependent scaling
+is needed within the family to surpass \(\epsilon^{-4}\). Keeping the penalty \(\rho\)
 constant shifts this \(\epsilon^{-1}\) scaling to \(s\) while preserving a
 \(\Theta(1)\) primal smoothness modulus and stepsize. These bounds also extend
 earlier algorithm-specific minimax lower
-bounds~\cite{mahdavinia2022tight,li2026smoothing} to the family
-\(\calC_\theta\), \blue{showing} that Smoothed GDA and Perturbed Smoothed GDA
-\blue{achieve the best} worst-case orders within \(\calC_\theta\) in their
-respective regimes. \blue{Even with a constant penalty and growing \(s\), slow
+bounds~\cite{mahdavinia2022tight,li2026smoothing} to the family 
+\(\calC_\theta\), showing that Smoothed GDA and Perturbed Smoothed GDA
+attain the tight worst-case orders within \(\calC_\theta\) in their
+respective regimes. Even with a constant penalty and growing \(s\), slow
 dual tracking restricts the movement of the primal center independently of the
-dual center, so faster rates require updates beyond} \(\calC_\theta\).
+dual center, so faster rates require updates beyond \(\calC_\theta\).
 
 \begin{figure}[t]
 \centering
@@ -280,9 +285,9 @@ first-order oracle calls for multi-loop methods) for finding an
  & Perturbed Smoothed GDA~\cite{li2026smoothing}
  & \checkmark & n/a & \(\Theta(\epsilon^{-1})\)
  & \(\Theta(\epsilon^{-3})\) \\
- & \blue{AIPP-S~\cite{kong2021accelerated}}
- & \blue{--} & \blue{n/a} & \blue{\(\Theta(\epsilon^{-1})\)}
- & \blue{\(\mathcal O(\epsilon^{-5/2})\)} \\
+ & AIPP-S~\cite{kong2021accelerated}
+ & -- & n/a & \(\Theta(\epsilon^{-1})\)
+ & \(\mathcal O(\epsilon^{-5/2})\) \\
  & Tracked-FOAM~\cite{pan2026optimal}
  & -- & n/a & \(\Theta(\epsilon^{-1})\)
  & \(\Theta(\epsilon^{-5/2})\) \\
@@ -328,8 +333,8 @@ first-order oracle calls for multi-loop methods) for finding an
 \item[] \textbf{Notes.}\;
 ``--'' indicates that the property is not satisfied or the
 parameter is not used, and ``n/a'' marks an item not applicable to smooth
-minimax. \blue{AIPP-S applies to Problem~\eqref{prob:main} through the minimax
-reformulation.} For NR-LALM, each primal step solves a Gauss--Newton-type linear
+minimax. AIPP-S applies to Problem~\eqref{prob:main} through the minimax
+reformulation. For NR-LALM, each primal step solves a Gauss--Newton-type linear
 system instead of taking an explicit gradient step. For LIPAL, the single-loop
 entry refers to its prox-gradient variant. LSALM is restricted to orthogonality
 constraints, where a local uniform constraint qualification holds automatically,
@@ -340,9 +345,6 @@ Lower bounds in \(\Theta(\cdot)\)
 are algorithm-specific for Smoothed GDA and Perturbed Smoothed GDA, hold over
 first-order method classes on smooth NC-C problems for Tracked-FOAM and MC-EGM,
 and hold over constant center stepsizes in \(\calC_\theta\) for LRALM.
-\blue{iALM and NR-LALM require regularity conditions on \(\calA\)
-(see, e.g., uniform LICQ); LRALM and Fast LRALM require none
-under Assumptions~\ref{ass:smoothness}--\ref{ass:h}.}
 \end{tablenotes}
 \end{threeparttable}
 \end{table}
@@ -352,41 +354,39 @@ been attained. The optimal deterministic first-order complexity
 for \(\epsilon\)-GS points is \(\Theta(\epsilon^{-5/2})\), matched by the
 multi-loop methods~\cite{kong2021accelerated,lin2020near,ostrovskii2021efficient,pan2026optimal} and by the
 single-loop moving-center extragradient method with momentum (MC-EGM) of
-Zhang et~al.~\cite{zhang2026matching}. While these methods \blue{provide strong
-complexity guarantees} for general smooth minimax problems,
+Zhang et~al.~\cite{zhang2026matching}. While these methods provide strong
+complexity guarantees for general smooth minimax problems,
 Problem~\eqref{prob:main} carries additional structure through \(\calD_\rho\)
-that a tailored \blue{ALM} can exploit.
-\blue{This motivates our second question:}
+that a tailored ALM can exploit.
+This motivates our second question:
 \begin{questionbox}
-  \phantomsection\hypertarget{Q2}{\textbf{(Q2)}} \emph{\blue{Beyond \(\calC_\theta\),
-  how can a constant-penalty} linearized ALM \blue{exploit this structure to overcome}
-  the \(\Theta(\epsilon^{-3})\) \blue{barrier} and \blue{attain}
+  \phantomsection\hypertarget{Q2}{\textbf{(Q2)}} \emph{Beyond \(\calC_\theta\),
+  how can a constant-penalty linearized ALM exploit this structure to overcome
+  the \(\Theta(\epsilon^{-3})\) barrier and attain
   \(\mathcal O(\epsilon^{-5/2})\) for Problem~\eqref{prob:main}?}
 \end{questionbox}  
  
 To answer \hyperlink{Q2}{\textbf{(Q2)}}, we develop Fast LRALM,
-\blue{presented in Algorithm~\ref{alg:b2-prime}, which exploits} the smooth
-\blue{and} strongly concave dual \blue{objective induced by} \(\mathcal P_s\)
-\blue{under a constant
+presented in Algorithm~\ref{alg:b2-prime}, which exploits the smooth
+and strongly concave dual objective induced by \(\mathcal P_s\)
+under a constant
 penalty by adding a single Nesterov accelerated gradient (NAG) extrapolation
 step~\cite{nesterov2018lectures} to the multiplier update. This update
 accelerates dual tracking and relaxes the restriction on primal center movement
-in \(\calC_\theta\), requiring one first-order oracle call per iteration}
-without inner loops. \blue{Introducing NAG extrapolation, however, breaks the
-monotone decrease of the dual gap and complicates establishing uniform
-multiplier boundedness. To resolve these difficulties, we introduce a tailored
-Lyapunov construction built on NAG-type analysis that tracks the nonmonotone
-dual dynamics and absorbs the primal tracking error induced by multiplier
-extrapolation. Moreover, a quadratic Lyapunov analysis shows that the constant
-penalty keeps the multipliers uniformly bounded independently of \(\epsilon\).
-Together, these developments turn dual
-acceleration into an} \(\mathcal O(\epsilon^{-5/2})\) \blue{iteration complexity
-for finding an} \(\epsilon\)-KKT point. \blue{To the best of our knowledge, Fast
+in \(\calC_\theta\), requiring one first-order oracle call per iteration
+without inner loops. A tailored Lyapunov construction, combining NAG-type energy with
+primal tracking and an \(\epsilon\)-independent multiplier bound from the
+constant penalty, yields an
+\(\mathcal O(\epsilon^{-5/2})\) iteration complexity for finding an
+\(\epsilon\)-KKT point. To the best of our knowledge, Fast
 LRALM is the first ALM-based single-loop method with a constant penalty to
 attain \(\mathcal O(\epsilon^{-5/2})\) for Problem~\eqref{prob:main}, matching 
-both the best-known order of multi-loop methods~\cite{kong2021accelerated} and}
-the optimal \blue{order} for \blue{game stationarity in} smooth NC-C minimax
-\blue{optimization}~\cite{pan2026optimal,zhang2026matching}.
+both the best-known order of multi-loop methods~\cite{kong2021accelerated} and
+the optimal order for game stationarity in smooth NC-C minimax
+optimization~\cite{pan2026optimal,zhang2026matching}.
+These results also provide partial progress toward the open question of
+Alacaoglu and Wright~\cite{Alacaoglu24a} in this composite setting; see
+Remark~\ref{rem:lralm-positioning}(ii) for a detailed comparison.
 Figure~\ref{fig:complexity-axis} summarizes our results, and
 Table~\ref{tab:known-results} compares our complexity bounds and parameter
 scales with representative methods.

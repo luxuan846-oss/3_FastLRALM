@@ -1,0 +1,2116 @@
+                                          PLADOS: A PARAMETER - FREE L ANDING A LGORITHM
+                                          FOR D ECENTRALIZED O PTIMIZATION ON THE S TIEFEL
+                                          M ANIFOLD
+                                           Shu Li                                                     Jiang Hu∗
+                                           Qiuzhen College                                            Yau Mathematical Sciences Center
+                                           Tsinghua University                                        Tsinghua University
+                                           Beijing, China                                             Beijing, China
+                                           lishu26@mails.tsinghua.edu.cn                              jianghu@tsinghua.edu.cn
+
+
+
+
+arXiv:2610.07750v1 [math.OC] 6 Oct 2026
+                                                                                           A BSTRACT
+                                                       Decentralized optimization on the Stiefel manifold has broad applications in ma-
+                                                       chine learning and signal processing. We propose P LADOS, a parameter-free
+                                                       landing algorithm for decentralized optimization on the Stiefel manifold. Each
+                                                       iteration combines local stochastic gradient updates with a single retraction-free
+                                                       communication step over the communication graph. A key convex-like property
+                                                       of the intersection of the nonconvex Stiefel manifold and consensus constraints is
+                                                       characterized through a restricted secant inequality for the penalty-only scheme,
+                                                       ensuring local contraction of the manifold consensus error without introducing addi-
+                                                       tional parameters that require tuning. For n nodes using independent local batches
+                                                       of size b, we prove that P LADOS achieves linear speedup√with respect to the number
+                                                       of nodes with an asymptotic convergence rate of O(σ/ nbK + (nξ 2 )1/3 /K 2/3 )
+                                                       after K iterations, where σ 2 > 0 is the sampling variance and ξ 2 quantifies gradi-
+                                                       ent heterogeneity. Experiments demonstrate stability across tested stepsizes and
+                                                       networks, time efficiency, and linear speedup with respect to the number of nodes.
+
+
+                                          1       I NTRODUCTION
+                                          Decentralized optimization enables a network of n nodes to learn from local data using only neighbor
+                                          communication (Tsitsiklis et al., 1986; Nedic & Ozdaglar, 2009; Duchi et al., 2011). Distributing
+                                          both data and computation makes this framework useful for large-scale learning and signal processing.
+                                          Many such applications also require orthonormal decision matrices, including principal component
+                                          analysis (Chen et al., 2021), low-rank estimation (Deng & Hu, 2025a), orthogonal representation
+                                          learning (Huang et al., 2018), and low-rank adaptation (Zhang et al., 2026). These problems motivate
+                                          decentralized stochastic optimization on the Stiefel manifold (Boumal, 2023, Section 7.3):
+                                                                                  n
+                                                                               1X
+                                                           min      f (X) :=         fi (X),   St(p, r) := {X ∈ Rp×r : X ⊤ X = Ir },          (1)
+                                                        X∈St(p,r)              n i=1
+                                          where node i accesses its local objective through a stochastic oracle and communicates with its
+                                          neighbors over a connected graph.
+                                          Solving equation (1) requires the nodes to reach consensus while satisfying a nonconvex orthogonality
+                                          constraint. Even when all local matrices have orthonormal columns, their weighted average can leave
+                                          the Stiefel manifold. Retractions restore feasibility after each update, but the required QR or polar
+                                          factorizations add computation at every node (Chen et al., 2021; Deng & Hu, 2025a). Retraction-free
+                                          landing methods offer a cheaper way to reduce constraint violation (Ablin & Peyré, 2022; Zhang
+                                          et al., 2026). In a decentralized algorithm, however, landing must work jointly with communica-
+                                          tion and optimization.
+                                          Stochastic gradients and heterogeneous data make this interaction more delicate. Independent local
+                                          samples reduce the variance of the averaged gradient, while differences between local objectives drive
+                                              ∗
+                                                  Corresponding author.
+
+
+                                                                                                1
+the nodes apart. On the Stiefel manifold, disagreement also affects feasibility and the descent of the
+projected network average. A convergence analysis must therefore control these errors together while
+preserving the variance reduction from independent local batches. This is essential for obtaining
+linear speedup with respect to the number of nodes, a central benefit of decentralized stochastic
+optimization (Lian et al., 2017; Tang et al., 2018).
+This raises the question: can a simple retraction-free decentralized algorithm control both consensus
+and orthogonality errors and achieve stochastic linear speedup with respect to the number of nodes?
+We answer this question with P LADOS, a parameter-free landing algorithm that combines a penalty-
+only scheme with one communication round and one local stochastic gradient step per iteration. To
+the best of our knowledge, P LADOS is the first decentralized stochastic landing method with proven
+convergence on the Stiefel manifold.
+
+1.1   R ELATED W ORK
+
+Decentralized optimization in Euclidean space. Classical consensus and gradient methods laid
+the foundations (Tsitsiklis et al., 1986; Nedic & Ozdaglar, 2009; Duchi et al., 2011; Yuan et al., 2016).
+D-PSGD and subsequent analyses establish nonconvex stochastic linear speedup and characterize
+topology, compression, and heterogeneity effects (Lian et al., 2017; Koloskova et al., 2019; Tang
+et al., 2018; Alghunaim & Yuan, 2022; Takezawa et al., 2026). EXTRA, exact diffusion, NIDS, and
+gradient tracking use auxiliary information for exact convergence or reduced local drift (Shi et al.,
+2015; Yuan et al., 2018; Li et al., 2019; Nedić et al., 2017; Qu & Li, 2017; Li et al., 2022; Pu & Nedić,
+2021; Koloskova et al., 2021; Xin et al., 2021; Liu et al., 2025). In D-PSGD, heterogeneity contributes
+a K −2/3 term, while independent batches reduce stochastic error (Alghunaim & Yuan, 2022). By
+contrast, D2 uses a history correction to remove dependence on global gradient heterogeneity (Tang
+et al., 2018). Extending these Euclidean techniques to nonconvex manifold constraints is nontrivial.
+
+Retraction-based decentralized optimization on manifolds. Early work studied consensus in-
+trinsically on manifolds (Sarlette & Sepulchre, 2009; Tron et al., 2012). On the Stiefel manifold,
+DRSGD combines stochastic Riemannian steps with retractions and multi-step consensus, while
+DRGTA adds gradient tracking (Chen et al., 2021). DPRGD, DPRGT, and DPRSRM extend projected
+Riemannian techniques to compact embedded submanifolds and stochastic recursive momentum
+(Deng & Hu, 2025a;b). Proximal tracking, Riemannian EXTRA, local-consensus, conjugate-gradient,
+natural-gradient, compressed, and quantized variants further broaden this class (Wang et al., 2025;
+Wu et al., 2025; Hu et al., 2025b; Chen et al., 2023; Hu et al., 2025a; Hu & Deng, 2024; Chen et al.,
+2025). Repeated factorizations and vector transport can limit scalability, especially on GPUs (Song
+et al., 2025; Zhang et al., 2026).
+
+Retraction-free optimization on the Stiefel manifold. Centralized infeasible, landing, and
+constraint-dissolving methods avoid orthonormalization (Gao et al., 2019; Ablin & Peyré, 2022; Xiao
+et al., 2024; Zhang et al., 2026). Centrally coordinated EF-Landing combines stochastic landing with
+compressed communication (Song et al., 2025). Decentralized examples include the approximate
+augmented-Lagrangian method DESTINY, landing with gradient tracking in DRFGT, and the deter-
+ministic primal–dual RF-EXTRA correction (Wang & Liu, 2022; Sun et al., 2024; Li & Hu, 2026).
+Stochastic linear speedup with respect to the number of nodes without gradient tracking remains a key
+challenge for decentralized methods with independent mini-batches and heterogeneous objectives.
+Table 1 summarizes the main properties of representative methods and P LADOS. Penalty selection is
+another central issue in constrained optimization: Byrd & Nocedal (1998) asked at the International
+Congress of Mathematicians 1998 whether sensitivity to penalty parameters could limit large-scale
+exact penalty methods. Our P LADOS answers this question for the considered constrained problem
+by a landing correction that requires no problem-dependent penalty tuning.
+
+1.2   C ONTRIBUTIONS
+
+Our contributions are threefold.
+
+       • A parameter-free landing algorithm. We propose P LADOS for decentralized optimization
+         on the Stiefel manifold. Each iteration combines local stochastic gradient updates with
+         a single retraction-free communication step. The landing coefficient is universally fixed
+
+
+                                                    2
+    Table 1: Comparison with representative stochastic decentralized and retraction-free methods.
+                                                        Stiefel manifold Retraction- Parameter- Heterogeneity Linear node
+ Method                               Decentralized       constraints       free        free     assumption     speedup
+
+ EF-Landing (Song et al., 2025)              ×                  ✓                 ✓              ×                ×                 ✓
+ Man-LoRA (Zhang et al., 2026)               ×                  ✓                 ✓              ✓                ×                 ×
+ DRSGD (Chen et al., 2021)                   ✓                  ✓                 ×              ×                ×                 ✓
+
+ P LADOS                                     ✓                  ✓                 ✓              ✓                ✓                 ✓
+Note. “Parameter-free” means that constraint-related stepsizes or parameters have explicit values and require no tuning; P LADOS uses γ = 1/3.
+“Heterogeneity assumption” records an explicit bound on cross-worker gradient heterogeneity, not whether heterogeneous data are allowed.
+
+
+
+            at γ = 1/3, independently of unknown problem constants, so no additional feasibility
+            parameter requires tuning.
+          • Linear convergence of the penalty-only scheme. The feasible set intersects the convex
+            consensus subspace with the nonconvex product Stiefel manifold. We establish a restricted
+            secant inequality (RSI) for the penalty-only scheme near this intersection, yielding local
+            Q-linear convergence of the distance to the feasible set.
+          • Linear speedup with respect to the number of nodes. With independent local mini-
+            batches, we prove linear speedup with respect to the number of nodes with heterogeneous
+            local data, once the stochastic
+                                      √ term dominates the heterogeneity and network transients. The
+            asymptotic rate is O(σ/ nbK + (nξ 2 )1/3 /K 2/3 ) after K iterations, where σ 2 > 0 is the
+            sampling variance and ξ 2 quantifies gradient heterogeneity. This holds for a fixed network or
+            a uniformly gapped network family with uniformly bounded problem and oracle constants.
+
+2      P ROBLEM F ORMULATION AND P LADOS
+We study decentralized optimization on the Stiefel manifold in equation (1). For a stack X =
+(X1 , . . . , Xn ), define
+
+              b= 1
+                      X
+              X            Xi , X̄ = PSt ( b
+                                          X),  X̄ = 1 ⊗ X̄,     d(X) = X − X̄ F .
+                    n i
+
+Thus d(X) is the distance to the consensus Stiefel manifold C = {1 ⊗ Q : Q ∈ St(p, r)}. The
+projection PSt (Y ) = Y (Y ⊤ Y )−1/2 , defined for full-column-rank Y , is the nearest-point polar
+projection (Higham, 1986). For any ambient matrix U , write PX U = U − X sym(X ⊤ U ), where
+sym(A) = (A + A⊤ )/2 for a square matrix A. At a feasible X, this is the tangent projection and
+grad f (X) = PX ∇f (X) (Boumal, 2023, Section 7.3).
+
+2.1     A SSUMPTIONS
+
+We state the assumptions used in the analysis. Let Fk denote the history immediately before the
+time-k mini-batches are sampled. The initialization X0 is deterministic; its local tube condition is
+stated in Theorem 3.7.
+Assumption 2.1 (Objective regularity and stochastic oracle). Each fi has a C 2 extension to a
+neighborhood of a fixed compact tube around St(p, r). Before iteration k, node i draws a fresh
+                     (1)           (b)
+mini-batch Bi,k = {ζi,k , . . . , ζi,k } and forms
+                                                   b
+                                                                         !
+                                                1X        
+                                                                   (ℓ)
+                                                                       
+                               Si,k = PXi,k          ∇X Fi Xi,k ; ζi,k     ,                     (2)
+                                                b
+                                                                ℓ=1
+
+where Fi (·; ζ) is a local sample loss. Conditional on Fk , the nodewise estimators are independent
+across nodes and satisfy
+                             " b                           #
+                              1X                   (ℓ)
+                            E       ∇X Fi (Xi,k ; ζi,k ) Fk = ∇fi (Xi,k ).                      (3)
+                              b
+                                            ℓ=1
+
+
+                                                                      3
+                                 Pb                  (ℓ)
+The batch gradient satisfies ∥b−1 ℓ=1 ∇X Fi (Xi,k ; ζi,k )∥F ≤ G almost surely in the tube. Define
+Gi,k := PXi,k ∇fi (Xi,k ). Linearity of PXi,k gives the first equality below, and we assume the
+projected variance bound in the second:
+
+
+                                                                 2           σ2
+                     E[Si,k | Fk ] = Gi,k ,     E[∥Si,k − Gi,k ∥F | Fk ] ≤      .                  (4)
+                                                                              b
+
+
+The oracle conditions separate the mean gradient from sampling noise. Independent local batches
+reduce the variance of the averaged noise to σ 2 /(nb). The almost-sure bound controls tube invariance
+and higher-order remainders; smooth finite-sum losses satisfy it on a compact neighborhood.
+
+Assumption 2.2 (Data heterogeneity). For every feasible X,
+
+                                    n
+                                1X                      2
+                                      ∥∇fi (X) − ∇f (X)∥F ≤ ξ 2 .                                  (5)
+                                n i=1
+
+
+The quantity ξ 2 measures variation among local gradients evaluated at the same feasible matrix.
+Smoothness separately controls the effect of evaluating those gradients at different local iterates.
+
+Assumption 2.3 (Communication network). The nodes communicate through a symmetric doubly
+stochastic matrix W whose graph is connected. With J = 11⊤ /n, we have σ2 (W ) := ∥W − J∥2 <
+1; write W = W ⊗ Ip and J = J ⊗ Ip .
+
+The spectral gap 1 − σ2 (W ) determines how effectively communication reduces disagreement
+between nodes. These are standard regularity, oracle, heterogeneity, and connectivity assumptions in
+decentralized stochastic optimization (Chen et al., 2021; Tang et al., 2018).
+
+
+2.2   T HE P LADOS ALGORITHM
+
+For a coefficient γ ∈ (0, 1), define the landing map
+
+
+                                 ϕγ (X) = X − γX(X ⊤ X − Ir ).                                     (6)
+
+Throughout the paper we fix γ = 1/3, write ϕ = ϕ1/3 , and set Φ(X) = (ϕ(X1 ), . . . , ϕ(Xn )). This
+universally prescribed landing coefficient gives the parameter-free feasibility correction. Section 3
+proves that it contracts the normal feasibility error while leaving every feasible point unchanged.
+
+
+Algorithm 1 P LADOS
+    Input: communication weights wij , batch size b, initial point Xi,0 , horizon K, and either α0 or
+    αK                          √
+    Stepsize: either αk = α0 / k + 1 with α0 ≤ ᾱ, or, for a known horizon, a constant stepsize
+    αk ≡ αK ≤ ᾱ
+ 1: for k = 0, . . . , K − 1 do
+                          (ℓ)
+ 2:     draw Bi,k = {ζi,k }bℓ=1
+ 3:     compute Si,k by equation (2)
+                                           ⊤
+ 4:     Yi,k = ϕ(Xi,k ) = Xi,k − 13 Xi,k (Xi,k Xi,k − Ir )
+                                                   P
+ 5:     communicate Yi,k with neighbors to form j wij Yj,k
+                     P
+ 6:     Xi,k+1 = j wij Yj,k − αk Si,k
+ 7: end for
+
+
+                                                  4
+In stacked form, Algorithm 1 is
+            Xk+1 = WΦ(Xk ) − αk Sk .                   (7)
+One iteration uses one communication round, one
+mini-batch gradient, and the products Xi⊤ Xi and
+Xi (Xi⊤ Xi − Ir ). The landing map costs O(pr2 ) local
+arithmetic and consists entirely of matrix products and
+additions. Figure 1 illustrates the mechanism. Within
+the invariant tube, mixing promotes consensus, while
+landing with fixed γ = 1/3 reduces feasibility error.
+With a diminishing stepsize, the iterates approach the
+Stiefel manifold and achieve vanishing consensus and
+average stationarity errors under our assumptions.      Figure 1: Stochastic landing with γ = 1/3.
+                                                             Crosses mark network averages.
+
+3     C ONVERGENCE A NALYSIS
+We establish local linear convergence of the penalty-only scheme, then control stochastic disagreement
+and objective descent. Together, these results yield convergence with diminishing stepsizes and linear
+speedup with respect to the number of nodes under a horizon-dependent stepsize. Full proofs and a
+sufficient stepsize cap appear in Appendices A–C.
+
+3.1   P ENALTY- ONLY SCHEME AND ITS LINEAR CONVERGENCE
+
+The penalty-only scheme F (X) = WΦ(X) combines the polynomial landing map with neighbor
+communication. We first study how its iteration reduces the distance to the consensus Stiefel manifold.
+Let Ψ(X) = X − F (X), and let X̄ be the nearest point to X in C. Set ρ⋆ := max{σ2 (W ), 1/3}.
+The following lemma gives the local geometric property used in the stochastic analysis.
+Lemma 3.1 (Restricted secant inequality). For every ρ ∈ (ρ⋆ , 1), there is a radius R > 0 such that,
+whenever d(X) ≤ R, the nearest point X̄ ∈ C is unique and
+                                                1       2   1 − ρ2
+                          Ψ(X), X − X̄ ≥          ∥Ψ(X)∥F +        d(X)2 .                          (8)
+                                                2             2
+Although C intersects a convex consensus subspace with a nonconvex product Stiefel manifold, the
+RSI gives a convex-like property near the feasible set: the residual is aligned with the direction from
+the nearest feasible point. Expanding ∥F (X) − X̄∥2F then yields the following linear convergence
+result with the prescribed γ = 1/3.
+Theorem 3.2 (Linear convergence of the penalty-only scheme). For every ρ ∈ (ρ⋆ , 1), after possibly
+decreasing the radius R in Lemma 3.1, whenever d(X) ≤ R,
+                      F (X) − X̄ F ≤ ρ X − X̄ F ,                d(F (X)) ≤ ρd(X).                  (9)
+                                          t+1            t                        0
+Consequently, the fixed-point iteration X       = F (X ), initialized with d(X ) ≤ R, obeys
+                                d(X ) ≤ ρ d(X0 ),
+                                    t       t
+                                                             t = 0, 1, . . . .                    (10)
+
+The local factor ρ can be any number above ρ⋆ = max{σ2 (W ), 1/3} on a sufficiently small tube.
+Contraction along the normal bundle gives Q-linear decay of the distance to C, controlling consensus
+and orthogonality errors together.
+
+3.2   O NE - STEP DESCENT
+
+We relate feasibility control to objective descent by separating tangent motion from normal perturba-
+tions, then bound the effects of landing, sampling noise, and disagreement.
+Lemma 3.3 (Polar projection expansion). Let X̄ = PSt (X),   b and suppose the singular values of X b
+lie in [s, S] ⊂ (0, ∞). For all sufficiently small ∆,
+                                 b + ∆) − X̄ = L b [PX̄ ∆] + R b (∆),
+                            PSt (X                                                                (11)
+                                                X             X
+
+
+                                                   5
+where LXb = DPSt ( b
+                  X) on TX̄ St is uniformly invertible and
+
+                                       RXb (∆) F ≤ Cp ∥PX̄ ∆∥F ∥∆∥F .                                           (12)
+
+The linear map LXb is characterized by a Sylvester equation (Higham, 1986; Gawlik & Leok, 2017);
+Appendix A.1 proves equation (12) and the uniform operator bounds. Combining Theorem 3.2 with
+the tangent–normal splitting gives the stochastic disagreement recursion.
+Lemma 3.4 (Stochastic disagreement recursion). There are C1 > 0 and a cap ᾱ > 0 such that,
+whenever Xk is in the radius-R tube and αk ≤ ᾱ,
+                           3 + ρ2                           2                                          2     2
+   E[d(Xk+1 )2 | Fk ] ≤           d(Xk )2 + C1 nαk2 ξ 2 + σb + C1 nαk4                    grad f (X̄k ) F + σnb .
+                             4
+                                                                                                                (13)
+Moreover, for either nonincreasing
+                             √     schedule stated below, the iterates stay in the tube when d(X0 ) ≤
+R/2 and α0 ≤ (1 − ρ)R/(2 nG).
+
+The αk2 term in equation (13) is the usual effect of heterogeneity and independent local noise. A
+gradient shared by all nodes is instead a common tangent direction; its distance to C starts at order
+αk2 , producing the αk4 term after squaring.
+Double stochasticity of the communication matrix gives the exact average update
+                                                         1X
+                   Xbk+1 = X bk + Fbk − αk Sbk ,  Fbk =        ϕ(Xi,k ) − Xbk .                                 (14)
+                                                         n i
+                                                                        2
+Conditional independence yields E[ n−1                                              2
+                                                 P
+                                                       i (Si,k − Gi,k ) F | Fk ] ≤ σ /(nb), while smoothness,
+with a tube-uniform constant Lg , gives
+                                                               2       L2g
+                                       b k − grad f (X̄k )
+                                       G                           ≤       d(Xk )2 .                            (15)
+                                                               F       n
+At X̄k , the local gradients average to the global gradient; hence the error in equation (15) is controlled
+by the disagreement between local iterates.
+Lemma 3.5 (Landing-average bounds). There are tube-uniform constants La , Ca > 0 such that
+                               2       L2a                                2       Ca
+                         Fbk       ≤       d(Xk )2 ,           PX̄k Fbk       ≤      d(Xk )4 .                  (16)
+                               F       n                                  F       n2
+
+The first bound controls the ambient Taylor remainder; the sharper second bound states that landing
+perturbs the average only to second order in tangent directions. Appendix B records their direct
+derivation from the explicit polynomial landing map. Applying Lemma 3.3 to equation (14) gives the
+following descent estimate.
+Lemma 3.6 (One-step descent). After possibly reducing ᾱ, there are constants C2 , C3 > 0 such that
+every iterate in the invariant tube satisfies
+                                                           2   C2 αk            C2 αk2 σ 2
+         E[f (X̄k+1 ) − f (X̄k )] ≤ −C3 αk E grad f (X̄k ) F +       Ed(Xk )2 +
+                                                                n                   nb
+                                      C2             C2
+                                                         q
+                                                4                                   2
+                                    +    Ed(Xk ) + √       Ed(Xk )4 E grad f (X̄k ) F .                         (17)
+                                      n                n
+
+The factor αk before Ed(Xk )2 comes from the tangent projection in equation (11). The fourth-order
+and mixed terms are reduced in Appendix C using tube invariance and equation (13).
+
+3.3   E RROR ACCUMULATION AND RATES
+
+Summing the disagreement recursion controls its contribution to descent. The higher-order terms
+can then be absorbed under a common stepsize cap; Appendix
+                                                         √ C gives the accumulation argument.
+Define E0 = f (X̄0 ) − inf X∈St f (X) + d(X0 )2 + d(X0 )/ n.
+
+
+                                                           6
+Theorem 3.7 (Unified stochastic bound). Under Assumptions 2.1–2.3, suppose the deterministic
+                                                                                     √
+initialization satisfies d(X0 ) ≤ R/2, and let 0 < αk ≤ ᾱ be either constant or α0 / k + 1.
+Constants C0 , C1 , C2 , independent of K, b, σ, ξ, satisfy
+                                   2
+                                                 C1 σ 2 k<K αk2   C2 n(ξ 2 + σ 2 /b) k<K αk3
+      P                                                P                            P
+      k<K αk E       grad f (X̄k ) F    C0 E 0
+                 P                   ≤ P       +      P         +          P                 .   (18)
+                   k<K αk               k<K αk    nb k<K αk                  k<K αk
+
+
+The terms in equation (18) represent optimization progress, averaged sampling noise, and accumulated
+network disagreement, respectively.
+                                                                   √
+Corollary 3.8 (Square-root diminishing stepsize). For αk = α0 / k + 1,
+                                  2      C0 E0 C α σ 2 (1 + log K) C2 nα02 (ξ 2 + σ 2 /b)
+              min E grad f (X̄k ) F ≤     √ + 1 0       √         +        √              .      (19)
+          k<K                           α0 K        nb K                      K
+
+For a horizon-dependent constant step, fix a problem-scale constant c > 0, independent of
+K, n, b, σ, ξ, and set
+                                (                                )
+                                                   c
+                       αK = min ᾱ,        p                        .                (20)
+                                     1 + σ K/(nb) + (nξ 2 K)1/3
+Corollary 3.9 (Linear speedup). Use αk ≡ αK from equation (20) for K iterations. For a fixed
+network, or a uniformly gapped network family with uniformly bounded problem and oracle constants,
+every σ, ξ ≥ 0, including σ = ξ = 0, satisfies
+                                                              (nξ 2 )1/3   n2
+                                                                             
+                   1 X                      2          σ
+                          E grad f (X̄k ) F = O √          +             +      .            (21)
+                   K
+                         k<K
+                                                      nbK       K 2/3      K
+
+                       √
+The stochastic term σ/ nbK gives linear speedup with respect to the number of nodes when it
+dominates the other two terms. The term n2 /K is a network-dependent transient. If σ > 0, it is
+dominated by the variance term once K ≳ n5 b/σ 2 ; if ξ > 0, it is dominated by the heterogeneity
+term once K ≳ n5 /ξ 2 . After either applicable threshold, the remaining two terms recover the
+classical K −1/2 and K −2/3 iteration exponents of tracker-free decentralized SGD (Tang et al., 2018;
+Lian et al., 2017).
+
+4     E XPERIMENTS
+We evaluate P LADOS on principal component analysis (PCA) and low-rank matrix completion, exam-
+ining stepsize and network sensitivity, scalability, data heterogeneity, and computational efficiency
+against DRSGD (Chen et al., 2021). All runs use γ = 1/3 and 1 communication round with Metropo-
+lis weights (Xiao et al., 2006). Curves are medians over 5 seeds for PCA robustness and scalability,
+and 3 seeds for matrix completion and heterogeneity. Appendix D provides implementation details.
+
+4.1   D ECENTRALIZED PCA
+
+Node i stores Ai ∈ Rmi ×p and minimizes fi (X) = −(2m       −1       2
+                                                        Pi ) ∥Ai X∥F over X ∈ St(p, r), with
+r = 5. We evaluate the projected average X̄k = PSt (n−1 i Xi,k ) using ∥ grad f (X̄k )∥F and the
+subspace distance
+                         ds (X̄k , X ⋆ ) =   min      ∥X̄k − X ⋆ Q∥F .                      (22)
+                                             QQ⊤ =Q⊤ Q=Ir
+          ⋆
+Here X spans the leading r-dimensional principal subspace. Figure 2 uses the population covariance
+as the reference; the remaining PCA experiments use the global empirical covariance.
+
+Synthetic PCA. For stepsize and network sensitivity, we set n = 8, mi = 1000 for all i, p = 10,
+and r = 5. The rows of each Ai are independently sampled from a zero-mean Gaussian distribution
+whose covariance has eigenvalues 1, 0.8, . . . , 0.8p−1 . With batch size 100, each run performs
+                                                                                               √60000
+updates, or 6000 local epochs. Figure 2(a,b) compares P LADOS and DRSGD using αk = α0 / k + 1,
+with α0 ∈ {0.01, 0.03, 0.05, 0.08}, on an Erdős–Rényi graph (Erdős & Rényi, 1959; Gilbert, 1959)
+
+
+                                                    7
+                                          PLADOS, α0 = 0.01                          DRSGD, α0 = 0.01
+                                                                                                                                                        Complete                          ER(0.8)
+                                          PLADOS, α0 = 0.03                          DRSGD, α0 = 0.03
+                                                                                                                                                        ER(0.4)                           Star
+                                          PLADOS, α0 = 0.05                          DRSGD, α0 = 0.05
+                                                                                                                                                        ER(0.6)
+                                          PLADOS, α0 = 0.08                          DRSGD, α0 = 0.08
+
+                                   (a) Stationarity                              (b) Subspace distance                                     (c) Stationarity                               (d) Subspace distance
+                                                                                                                                                                                     2
+
+                                                                            1
+
+
+
+     ‖grad f(X̄k)‖F                                                                                            ‖grad f(X̄k)‖F
+                      10−1                                                                                                       0.2
+
+                                                           ds(X̄k, X ⋆ )                                                                                            ds(X̄k, X ⋆ )
+                                                                                                                                                                                     1
+
+                                                                                                                                 0.1
+
+                      10−2                                                                                                                                                          0.5
+                                                                                                                                0.05
+                                                                           0.1
+                             0        5        10     15                         0        5        10     15                           0        3000     6000                             0         3000      6000
+                                 Wall-clock time (s)                                 Wall-clock time (s)                                       Epoch                                                Epoch
+
+
+Figure 2: Synthetic PCA: P LADOS and DRSGD at matched diminishing stepsizes (a,b), and P LADOS
+on different networks (c,d).
+                                   (a) Synthetic PCA                                  (b) Synthetic PCA                                    (c) MNIST PCA                                      (d) MNIST PCA
+                                                    n=8                                                 n=8                                            n=8                                                 n=8
+                       100                          n = 16                                              n = 16                                         n = 16                                              n = 16
+                                                    n = 32                                              n = 32                                         n = 32                                              n = 32
+
+
+
+ds(X̄k, X ⋆ )
+                      10−1
+
+
+
+                      10−2
+
+
+                             0               25            50                0                10             20                  0              75            150          0                      100         200
+                                           Epoch                                     Wall-clock time (s)                                      Epoch                                   Wall-clock time (s)
+
+
+                        Figure 3: PCA scalability with 8, 16, and 32 MPI nodes. All runs complete 300 epochs.
+
+with independent edge probability 0.6, denoted ER(0.6). Panels (c,d) fix α0 = 0.03 and compare
+complete, star, ER(0.4), ER(0.6), and ER(0.8) graphs. In panels (a,b), larger values of α0 give faster
+initial progress, and P LADOS reaches comparable errors in less wall-clock time than DRSGD. In
+panels (c,d), the trajectories of both metrics nearly overlap across the 5 graphs at α0 = 0.03.
+For scalability, we set p = 100 and mi = 60000/n, and compare n = 8, 16, 32 nodes under a
+common epoch budget (Chen et al., 2021). With a ring graph and batch size b = 1, each run
+completes 300 epochs, with the same total sample budget across node counts. We use the constant
+stepsize                                               p
+                                        αsyn (n) = αbn n/300,                                      (23)
+with (b
+      α8 , α
+           b16 , α
+                 b32 ) = (0.003, 0.004, 0.006). Figure 3(a,b) shows nearly linear speedup in wall-clock
+time over the tested range of node counts.
+
+MNIST PCA. We use the MNIST handwritten-digit dataset (LeCun et al., 1998). The scalability
+experiment uses all 60000 training images. Each image is vectorized in Rp with p = 784, and pixel
+values are divided by 255. The node counts, local sample sizes, ring graph, batch size, and epoch
+budget match the synthetic scalability experiment. We use the constant stepsize
+                                                           √
+                                                         α
+                                                         bn n
+                                       αMNIST (n) =        √      ,                             (24)
+                                                      10000 300
+with (b
+      α8 , α
+           b16 , α
+                 b32 ) = (1.0, 1.4, 2.0). Figure 3(c,d) shows aligned epoch curves and nearly linear
+wall-clock scaling over the tested range. Appendix D.3 details the speedup analysis.
+To study data heterogeneity, we adapt the label-based partitioning of Hsieh et al. (2020). Im-
+ages are sorted by label into 8 equal blocks. Each node retains a randomly selected fraction
+ρ ∈ {0, 0.2, 0.4, 0.6, 0.8, 1} of its block; the rest is pooled and randomly redistributed in equal
+shares. A larger ρ induces greater data heterogeneity across nodes through increased label skew. The
+endpoints ρ = 0 and ρ = 1 correspond to random assignment and label-based blocks, respectively,
+while the global objective remains unchanged.
+
+
+                                                                                                           8
+                                         (a) Stationarity                                    (b) Subspace distance
+                                                                                                               ρ=0
+                              0.2                                                                              ρ = 0.2
+                                                                                                               ρ = 0.4
+                                                                                                               ρ = 0.6
+
+
+
+
+             ‖grad f(X̄k)‖F
+                                                                                     0.2
+                                                                                                               ρ = 0.8
+
+
+
+                                                                     ds(X̄k, X ⋆ )
+                              0.1                                                                              ρ=1
+
+                                     ρ=0                                             0.1
+                          0.05       ρ = 0.2
+                                     ρ = 0.4
+                                     ρ = 0.6
+                                     ρ = 0.8                                     0.05
+                                     ρ=1
+                          0.02
+                             4000              7000          10000                    4000           7000        10000
+                                               Epoch                                                Epoch
+
+
+                                    Figure 4: MNIST PCA with heterogeneous partitions.
+
+The 8 ring nodes use exact local gradients, σ = 0, and a shared constant stepsize α = 7 × 10−4 .
+Figure 4 shows the Riemannian gradient norm and subspace distance over epochs 4000–10000. Larger
+data heterogeneity generally yields larger Riemannian gradient norms and subspace distances. Over
+the full budget of 15000 updates, runs with larger data heterogeneity exhibit nonzero residual plateaus,
+illustrating convergence to a neighborhood at the fixed stepsize, as discussed in Appendix D.4. This
+agrees with the residual term in appendix equation (107).
+
+4.2   D ECENTRALIZED L OW-R ANK M ATRIX C OMPLETION
+
+We recover a low-rank matrix from partial, noisy observations. Let Y = [y1 , . . . , ym ] ∈ Rp×m
+collect the noisy columns. The columns are partitioned among n nodes, with Ji denoting the indices
+assigned to node i and mi = |Ji |. Node i minimizes, over X ∈ St(p, r),
+                                      1 X           1
+                            fi (X) =          minr ∥XΩj v − yj,Ωj ∥22 ,                       (25)
+                                     mi      v∈R 2
+                                                            j∈Ji
+
+where Ωj ⊆ {1, . . . , p} contains the observed row indices of column yj , and XΩj consists of the
+corresponding rows of X.
+We set p = 100, m = 12000, r = 5, and compare n = 8, 16, 32 nodes. The data are generated as
+Y = U V + E, where U ∈ St(p, r) is the polar factor of a Gaussian p × r matrix, V ∈ Rr×m has
+independent standard Gaussian entries, and E ∈ Rp×m has independent zero-mean Gaussian entries
+with standard deviation 10−3 . Each entry is observed independently with probability 0.2. Columns
+are randomly divided equally among the nodes, so mi = m/n. With a ring graph and batch size
+b = 12, each run completes 800 epochs, with the same total sample budget across node counts. We
+use the constant stepsize                            p
+                                    αLRMC (n) = α  bn n/800,                                  (26)
+with (b
+      α8 , α
+           b16 , α
+                 b32 ) = (0.2, 0.3, 0.4). Figure 5 shows aligned epoch curves and nearly linear speedup
+in wall-clock time over the tested range of node counts. The displayed ranges are 150 epochs and 8
+seconds; all runs complete 800 epochs. Additional experiments in Appendix D show stable consensus
+behavior (Figure 6) and further demonstrate linear speedup (Figure 7).
+
+5     C ONCLUSION
+P LADOS makes the plain decentralized stochastic-gradient recursion retraction free on the Stiefel
+manifold while preserving its leading stochastic and heterogeneity scales. Its parameter-free landing
+choice γ = 1/3 yields an RSI and a local contraction of distance to the consensus Stiefel manifold
+along normal directions; a tangent-preserving polar expansion then transfers this feasibility con-
+trol to stochastic descent. The resulting guarantee accommodates independent local mini-batches
+
+
+
+
+                                                                     9
+                                                        (a) LRMC                                                           (b) LRMC
+
+                              10   −1                            n = 8, α ̂n = 0.2                      10   −1                    n = 8, α ̂n = 0.2
+                                                                 n = 16, α ̂n = 0.3                                                n = 16, α ̂n = 0.3
+                                                                 n = 32, αn̂ = 0.4                                                 n = 32, αn̂ = 0.4
+
+
+                              10−2                                                                      10−2
+
+
+
+
+             ‖grad f(X̄k)‖F   10−3                                                     ‖grad f(X̄k)‖F   10−3
+
+
+
+
+                              10−4                                                                      10−4
+
+
+
+                                        0          50              100          150                               0   2       4           6             8
+                                                         Epoch                                                        Wall-clock time (s)
+
+
+
+                                            Figure 5: LRMC scalability with 8, 16, and 32 MPI nodes.
+
+and exhibits linear speedup with respect to the number of nodes after the stated network- and
+heterogeneity-dependent transient, without a gradient tracker or repeated orthonormalization. Experi-
+ments demonstrate nearly linear wall-clock speedup and show that larger data heterogeneity generally
+yields larger stationarity residuals at a fixed stepsize.
+
+
+
+
+                                                                                      10
+AI U SE S TATEMENT
+Generative AI tools were used to aid and polish the writing, including language editing and checks
+of mathematical exposition. The authors take full responsibility for the accuracy, integrity, and
+originality of the paper.
+
+R EPRODUCIBILITY S TATEMENT
+Appendices A–C provide the proofs, and Appendix D describes the experimental implementation,
+stepsize scaling, evaluation procedures, and heterogeneous data construction. The code package is
+available from the authors upon reasonable request.
+
+R EFERENCES
+Pierre Ablin and Gabriel Peyré. Fast and accurate optimization on the orthogonal manifold without
+  retraction. In Proceedings of The 25th International Conference on Artificial Intelligence and
+  Statistics, pp. 5636–5657. PMLR, 2022.
+Sulaiman A. Alghunaim and Kun Yuan. A unified and refined convergence analysis for non-convex
+  decentralized learning. IEEE Transactions on Signal Processing, 70:3264–3279, 2022. doi:
+  10.1109/TSP.2022.3184770.
+Nicolas Boumal. An Introduction to Optimization on Smooth Manifolds. Cambridge University Press,
+  2023. doi: 10.1017/9781009166164.
+Stephen Boyd and Lieven Vandenberghe. Convex Optimization. Cambridge University Press, 2004.
+Richard H. Byrd and Jorge Nocedal. Active set and interior methods for nonlinear optimization. In
+  Proceedings of the International Congress of Mathematicians, Berlin 1998, volume III of Docu-
+  menta Mathematica, Extra Volume ICM 1998, pp. 667–676. Deutsche Mathematiker-Vereinigung,
+  1998. doi: 10.4171/DMS/1-3/64.
+Jun Chen, Haishan Ye, Mengmeng Wang, Tianxin Huang, Guang Dai, Ivor W. Tsang, and Yong
+  Liu. Decentralized Riemannian conjugate gradient method on the Stiefel manifold. arXiv preprint
+  arXiv:2308.10547, 2023.
+Jun Chen, Lina Liu, Tianyi Zhu, Yong Liu, Guang Dai, Yunliang Jiang, and Ivor W Tsang. Decentral-
+  ized optimization on compact submanifolds by quantized Riemannian gradient tracking. IEEE
+  Transactions on Signal Processing, 2025.
+Shixiang Chen, Alfredo Garcia, Mingyi Hong, and Shahin Shahrampour. Decentralized Riemannian
+  gradient descent on the Stiefel manifold. In Proceedings of the 38th International Conference on
+  Machine Learning, volume 139 of Proceedings of Machine Learning Research, pp. 1594–1605.
+  PMLR, 2021.
+Kangkang Deng and Jiang Hu. Decentralized projected Riemannian gradient method for smooth
+  optimization on compact submanifolds embedded in the euclidean space. Numerische Mathematik,
+ 157(6):2173–2210, 2025a. doi: 10.1007/s00211-025-01497-0.
+Kangkang Deng and Jiang Hu. Decentralized projected Riemannian stochastic recursive momen-
+  tum method for nonconvex optimization. In Proceedings of the AAAI Conference on Artificial
+  Intelligence, volume 39, pp. 11203–11211, 2025b. doi: 10.1609/aaai.v39i11.33218.
+John Duchi, Alekh Agarwal, and Martin Wainwright. Dual averaging for distributed optimization:
+  Convergence analysis and network scaling. IEEE Transactions on Automatic Control, 2011.
+P. Erdős and A. Rényi. On random graphs. I. Publicationes Mathematicae Debrecen, 6(3–4):290–297,
+   1959. doi: 10.5486/PMD.1959.6.3-4.12.
+Bin Gao, Xin Liu, and Ya-xiang Yuan. Parallelizable algorithms for optimization problems with
+  orthogonality constraints. SIAM Journal on Scientific Computing, 41(3):A1949–A1983, 2019.
+
+
+                                               11
+Evan S. Gawlik and Melvin Leok. Iterative computation of the Fréchet derivative of the polar
+  decomposition. SIAM Journal on Matrix Analysis and Applications, 38(4):1354–1379, 2017. doi:
+  10.1137/16M108971X.
+Edgar N. Gilbert. Random graphs. The Annals of Mathematical Statistics, 30(4):1141–1144, 1959.
+  doi: 10.1214/aoms/1177706098.
+Gene H. Golub and Victor Pereyra. The differentiation of pseudo-inverses and nonlinear least squares
+  problems whose variables separate. SIAM Journal on Numerical Analysis, 10(2):413–432, 1973.
+  doi: 10.1137/0710036.
+Nicholas J. Higham. Computing the polar decomposition—with applications. SIAM Journal on
+  Scientific and Statistical Computing, 7(4):1160–1174, 1986. doi: 10.1137/0907079.
+Kevin Hsieh, Amar Phanishayee, Onur Mutlu, and Phillip Gibbons. The non-IID data quagmire of
+  decentralized machine learning. In Proceedings of the 37th International Conference on Machine
+  Learning, volume 119 of Proceedings of Machine Learning Research, pp. 4387–4398. PMLR,
+  2020.
+Jiang Hu and Kangkang Deng. Improving the communication in decentralized manifold optimization
+   through single-step consensus and compression. arXiv preprint arXiv:2407.08904, 2024.
+Jiang Hu, Kangkang Deng, and Quanzheng Li. Decentralized Riemannian natural gradient methods
+   with Kronecker product approximations. Journal of the Operations Research Society of China,
+   2025a.
+Jiang Hu, Jiaojiao Zhang, and Kangkang Deng. Achieving local consensus over compact
+   submanifolds. IEEE Transactions on Automatic Control, 70(9):5750–5763, 2025b. doi:
+   10.1109/TAC.2025.3545711.
+Lei Huang, Xianglong Liu, Bo Lang, Adams Yu, Yongliang Wang, and Bo Li. Orthogonal weight
+  normalization: Solution to optimization over multiple dependent Stiefel manifolds in deep neural
+  networks. In Proceedings of the AAAI Conference on Artificial Intelligence, 2018.
+Anastasia Koloskova, Sebastian U. Stich, and Martin Jaggi. Decentralized stochastic optimization
+  and gossip algorithms with compressed communication. In Proceedings of the International
+ Conference on Machine Learning, 2019.
+Anastasia Koloskova, Tao Lin, and Sebastian U. Stich. An improved analysis of gradient tracking for
+  decentralized machine learning. In Advances in Neural Information Processing Systems, 2021.
+Yann LeCun, Léon Bottou, Yoshua Bengio, and Patrick Haffner. Gradient-based learning applied to
+  document recognition. Proceedings of the IEEE, 86(11):2278–2324, 1998. doi: 10.1109/5.726791.
+Huaqing Li, Lifeng Zheng, Zheng Wang, Yu Yan, Liping Feng, and Jing Guo. S-diging: A stochastic
+  gradient tracking algorithm for distributed optimization. IEEE Transactions on Emerging Topics
+  in Computational Intelligence, 6(1):53–65, 2022.
+Shu Li and Jiang Hu. A retraction-free EXTRA method for decentralized optimization on the Stiefel
+  manifold. arXiv preprint arXiv:2604.23754, 2026.
+Zhi Li, Wei Shi, and Ming Yan. A decentralized proximal-gradient method with network independent
+  step-sizes and separated convergence rates. IEEE Transactions on Signal Processing, 67(17):
+  4494–4506, 2019.
+Xiangru Lian, Ce Zhang, Huan Zhang, Cho-Jui Hsieh, Wei Zhang, and Ji Liu. Can decentralized
+  algorithms outperform centralized algorithms? a case study for decentralized parallel stochastic
+  gradient descent. In Advances in Neural Information Processing Systems, volume 30, 2017.
+Yue Liu, Tao Lin, Anastasia Koloskova, and Sebastian U. Stich. Decentralized gradient tracking with
+  local steps. Optimization Methods and Software, 2025.
+Angelia Nedic and Asuman Ozdaglar. Distributed subgradient methods for multi-agent optimization.
+  IEEE Transactions on automatic control, 54(1):48–61, 2009.
+
+
+                                                12
+Angelia Nedić, Alex Olshevsky, and Wei Shi. Achieving geometric convergence for distributed
+  optimization over time-varying graphs. SIAM Journal on Optimization, 27(4):2597–2633, 2017.
+Shi Pu and Angelia Nedić. Distributed stochastic gradient tracking methods. Mathematical Program-
+  ming, 2021.
+Guannan Qu and Na Li. Harnessing smoothness to accelerate distributed optimization. IEEE
+ Transactions on Control of Network Systems, 5(3):1245–1260, 2017.
+Alain Sarlette and Rodolphe Sepulchre. Consensus optimization on manifolds. SIAM Journal on
+  Control and Optimization, 2009.
+Wei Shi, Qing Ling, Gang Wu, and Wotao Yin. EXTRA: An exact first-order algorithm for decentral-
+ ized consensus optimization. SIAM Journal on Optimization, 25(2):944–966, 2015.
+Yilong Song, Peijin Li, Bin Gao, and Kun Yuan. Distributed retraction-free and communication-
+  efficient optimization on the Stiefel manifold. In Proceedings of the 42nd International Conference
+  on Machine Learning, volume 267 of Proceedings of Machine Learning Research, pp. 56281–
+  56318. PMLR, 2025.
+Youbang Sun, Shixiang Chen, Alfredo Garcia, and Shahin Shahrampour. Retraction-free decentralized
+  non-convex optimization with orthogonal constraints. arXiv preprint arXiv:2405.11590, 2024. doi:
+  10.48550/arXiv.2405.11590.
+Yuki Takezawa, Anastasia Koloskova, and Sebastian U. Stich. Improved convergence analysis of
+  topology dependence in decentralized SGD. In Proceedings of the 43rd International Conference
+  on Machine Learning, volume 306 of Proceedings of Machine Learning Research. PMLR, 2026.
+Hanlin Tang, Xiangru Lian, Ming Yan, Ce Zhang, and Ji Liu. D2 : Decentralized training over
+  decentralized data. In Proceedings of the 35th International Conference on Machine Learning,
+  volume 80 of Proceedings of Machine Learning Research, pp. 4848–4856. PMLR, 2018.
+Roberto Tron, Bijan Afsari, and René Vidal. Riemannian consensus for manifolds with bounded
+  curvature. IEEE Transactions on Automatic Control, 2012.
+John Tsitsiklis, Dimitri Bertsekas, and Michael Athans. Distributed asynchronous deterministic
+  and stochastic gradient optimization algorithms. IEEE transactions on automatic control, 31(9):
+  803–812, 1986.
+Lei Wang and Xin Liu. Decentralized optimization over the Stiefel manifold by an approximate
+  augmented Lagrangian function. IEEE Transactions on Signal Processing, 70:3029–3041, 2022.
+  doi: 10.1109/TSP.2022.3182883.
+Lei Wang, Le Bao, and Xin Liu. A decentralized proximal gradient tracking algorithm for composite
+  optimization on Riemannian manifolds. Journal of Machine Learning Research, 26(106):1–37,
+  2025.
+Jiayuan Wu, Zhanwang Deng, Jiang Hu, Weijie Su, and Zaiwen Wen. Riemannian EXTRA:
+   Communication-efficient decentralized optimization over compact submanifolds with data hetero-
+   geneity. arXiv preprint arXiv:2505.15537, 2025.
+Lin Xiao, Stephen Boyd, and Sanjay Lall. Distributed average consensus with time-varying Metropolis
+  weights. Unpublished manuscript, 2006.
+Nachuan Xiao, Xin Liu, and Kim-Chuan Toh. Dissolving constraints for Riemannian optimization.
+  Mathematics of Operations Research, 2024.
+Ran Xin, Usman A. Khan, and Soummya Kar. An improved convergence analysis for decentralized
+  online stochastic non-convex optimization. IEEE Transactions on Signal Processing, 2021.
+Jinming Xu, Shanying Zhu, Yeng Chai Soh, and Lihua Xie. Augmented distributed gradient methods
+   for multi-agent optimization under uncoordinated constant stepsizes. In 2015 54th IEEE Conference
+   on Decision and Control (CDC), pp. 2055–2060. IEEE, 2015.
+
+
+                                                13
+Kun Yuan, Qing Ling, and Wotao Yin. On the convergence of decentralized gradient descent. SIAM
+  Journal on Optimization, 26(3):1835–1854, 2016.
+Kun Yuan, Bicheng Ying, Xiaochuan Zhao, and Ali H. Sayed. Exact diffusion for distributed
+  optimization and learning — Part I: Algorithm development. IEEE Transactions on Signal
+ Processing, 2018.
+Yuan Zhang, Jiang Hu, Zhijian Lai, Lin Lin, and Zaiwen Wen. Retraction-free optimization over the
+  Stiefel manifold for the LoRA fine-tuning. IEEE Transactions on Pattern Analysis and Machine
+  Intelligence, pp. 1–12, 2026. doi: 10.1109/TPAMI.2026.3711595.
+
+
+
+
+                                               14
+A PPENDIX CONTENTS
+
+A Geometric estimates                                                                               15
+    A.1 Polar projection with a product remainder . . . . . . . . . . . . . . . . . . . . . .       15
+    A.2 Parameter-free landing contraction and the RSI . . . . . . . . . . . . . . . . . . .        17
+
+B Stochastic recursion and one-step descent                                                         19
+    B.1 Noise and projected-gradient estimates . . . . . . . . . . . . . . . . . . . . . . . .      19
+    B.2 The disagreement recursion . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .      21
+    B.3 Landing average and polar radii . . . . . . . . . . . . . . . . . . . . . . . . . . .       23
+    B.4 One-step descent . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .      24
+
+C Error accumulation and rate proofs                                                                26
+    C.1 Stable-energy weighted disagreement summation . . . . . . . . . . . . . . . . . .           26
+    C.2 Higher-order accumulation . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .       27
+    C.3 One unified stepsize cap and the master bound . . . . . . . . . . . . . . . . . . . .       28
+    C.4 Corollaries and the explicit network transient . . . . . . . . . . . . . . . . . . . .      29
+
+D Additional Experimental Details and Results                                                       29
+    D.1 Supplementary experimental settings . . . . . . . . . . . . . . . . . . . . . . . . .       29
+    D.2 Additional results on stochastic matrix completion . . . . . . . . . . . . . . . . . .      30
+    D.3 Additional scalability results . . . . . . . . . . . . . . . . . . . . . . . . . . . . .    31
+    D.4 MNIST PCA with heterogeneous partitions . . . . . . . . . . . . . . . . . . . . .           31
+
+A     G EOMETRIC ESTIMATES
+All norms in this appendix are Frobenius norms unless an operator norm is displayed explicitly. We
+first prove the polar expansion used for the projected network average and then prove the parameter-
+free landing contraction. The coefficient is kept as a general γ ∈ (0, 1) in the latter argument and is
+set to 1/3 only after the dependence on γ is visible.
+
+A.1   P OLAR PROJECTION WITH A PRODUCT REMAINDER
+
+Lemma A.1. For matrices A, B of the same size and every η > 0,
+                                               2             2
+                            2 ⟨A, B⟩ ≤ η ∥A∥F + η −1 ∥B∥F ,                                        (27)
+                                 2              2                  2
+                          ∥A + B∥F ≤ (1 + η) ∥A∥F + (1 + η −1 ) ∥B∥F .                             (28)
+For nonnegative a, b,
+                              (a + b)4 ≤ (1 + η)3 a4 + (1 + η −1 )3 b4 .                           (29)
+
+Proof. For equation (29), apply Jensen’s inequality (Boyd & Vandenberghe, 2004, Section 3.1.8) to
+t 7→ t4 with weights λ = (1 + η)−1 and 1 − λ = η/(1 + η):
+                                 (a + b)4 ≤ λ−3 a4 + (1 − λ)−3 b4 ,
+which is equation (29).
+
+The polar derivative is standard (Gawlik & Leok, 2017). We use its normal-fiber structure to obtain
+the product remainder below.
+
+
+                                                   15
+Lemma A.2. Let X = QH be the right polar decomposition, where Q = PSt (X), H =
+(X ⊤ X)1/2 = H ⊤ ≻ 0, and σ(H) ⊂ [s− , s+ ] with s− > 0. If ∥∆∥F ≤ s− /2, then
+                          PSt (X + ∆) − Q = LX [PQ ∆] + RX (∆),                                   (30)
+                                     ∥LX ∥op ≤ s−1
+                                                − ,                                               (31)
+                                                     2
+                                 ⟨Z, LX [Z]⟩ ≥ s−1
+                                                + ∥Z∥F ,       Z ∈ TQ St,                         (32)
+                                 ∥RX (∆)∥F ≤ Cp ∥PQ ∆∥F ∥∆∥F .                                    (33)
+                             ⊤
+Here PQ ∆ = ∆ − Q sym(Q ∆), LX = DPSt (X)|TQ St , and Cp depends only on s− and s+ .
+
+Proof. The identities Q⊤ Q = Ir and X = QH give
+                                        q
+ X ⊤ X = HQ⊤ QH = H 2 ,         σj (X) = λj (X ⊤ X) = λj (H) = σj (H),           j = 1, . . . , r. (34)
+The last equality uses H ≻ 0 (Higham, 1986, Lemma 2.1). Thus the spectral bounds imposed on H
+are exactly the bounds on the singular values of X.
+Only in this proof, put
+                          ∆T := PQ ∆, ∆N := Q sym(Q⊤ ∆).
+Then ∆T ∈ TQ St, ∆N ∈ NQ St, and ∆ = ∆T + ∆N . These two components are orthogonal.
+Indeed, if A = sym(Q⊤ ∆), then
+                                     ⟨QA, ∆T ⟩ = tr(AQ⊤ ∆T ) = 0,
+because A is symmetric whereas Q⊤ ∆T is skew symmetric.
+The normal segment has constant polar factor. For 0 ≤ t ≤ 1,
+              X + t∆N = Q(H + tA),             λmin (H + tA) ≥ s− − ∥∆∥F ≥ s− /2.
+Thus H + tA ≻ 0, and uniqueness of the right polar decomposition gives
+                                 PSt (X + t∆N ) = Q,       0 ≤ t ≤ 1.                             (35)
+
+Every point on the segments below has smallest singular value at least s− /2, by Weyl’s inequality,
+and spectral norm at most s+ + s− /2. The polar factor is smooth on the full-column-rank set, so its
+second derivative is uniformly bounded on the resulting compact set. Choose Cp to be twice such a
+bound. By equation (35) and the fundamental theorem of calculus,
+                                            Z 1
+                  PSt (X + ∆) − PSt (X) =       DPSt (X + ∆N + t∆T )[∆T ]dt
+                                                0
+                                            = DPSt (X)[∆T ] + RX (∆),
+where                       Z 1
+                  RX (∆) :=    {DPSt (X + ∆N + t∆T ) − DPSt (X)}[∆T ]dt.
+                                 0
+Applying the fundamental theorem once more to the derivative yields
+                                  Cp 1
+                                      Z
+                   ∥RX (∆)∥F ≤          (∥∆N ∥F + t ∥∆T ∥F ) ∥∆T ∥F dt
+                                   2 0
+                                ≤ Cp ∥∆∥F ∥∆T ∥F .
+This proves equations (30) and (33). In particular, a purely normal perturbation has zero remainder
+and does not change the polar factor.
+It remains to derive the formula for LX and prove its two bounds. For Z ∈ TQ St, write the right
+polar decomposition of X + tZ as Q(t)H(t) for t near zero, and put Q̇ = Q′ (0), Ḣ = H ′ (0),
+and Θ = Q⊤ Q̇. Differentiating Q(t)⊤ Q(t) = Ir shows that Θ⊤ = −Θ, while differentiating
+X + tZ = Q(t)H(t) gives Z = Q̇H + QḢ. Left multiplication by Q⊤ , followed by subtraction of
+the transpose, eliminates the symmetric matrix Ḣ and gives
+                              HΘ + ΘH = Q⊤ Z − Z ⊤ Q = 2Q⊤ Z.                                     (36)
+
+
+                                                    16
+Because every eigenvalue sum hi + hj is positive, this equation has a unique skew-symmetric
+solution. Projecting the differentiated factorization onto the orthogonal complement of Q gives
+(I − QQ⊤ )Q̇ = (I − QQ⊤ )ZH −1 . Consequently,
+                                LX [Z] = QΘ + (I − QQ⊤ )ZH −1 ,                                 (37)
+in agreement with the standard Fréchet derivative formula (Higham, 1986; Gawlik & Leok, 2017).
+Diagonalize H = V diag(h1 , . . . , hr )V ⊤ and set B = V ⊤ Q⊤ ZV . Because Q⊤ Z is skew symmet-
+ric,
+                                                       2Bij
+                                        (V ⊤ ΘV )ij =         .
+                                                      hi + hj
+Consequently,
+         ∥Θ∥F ≤ s−1
+                 −  Q⊤ Z F ,               (I − QQ⊤ )ZH −1 F ≤ s−1
+                                                                −  (I − QQ⊤ )Z F .
+The two terms in equation (37) are orthogonal, as are the corresponding components of Z; squaring
+and adding proves equation (31). The same eigenbasis calculation gives
+                                         X 2Bij   2
+                                                                     2
+                            Q⊤ Z, Θ =                  ≥ s−1
+                                                           +   Q⊤ Z F .
+                                         i,j
+                                             hi + hj
+
+Together with H −1 ⪰ s−1   + I in the orthogonal component, this proves equation (32). Since the
+derivative of the Stiefel-valued curve PSt (X + tZ) lies in TQ St, the map LX is an endomorphism
+of this finite-dimensional tangent space. Cauchy–Schwarz and equation (32) further give
+                                      ∥LX [Z]∥F ≥ s−1
+                                                   + ∥Z∥F .
+
+Thus LX is injective and hence invertible on TQ St, with L−1
+                                                          X op ≤ s+ , which justifies the uniform
+invertibility asserted in Lemma 3.3.
+
+A.2   PARAMETER - FREE LANDING CONTRACTION AND THE RSI
+
+For this subsection, let γ ∈ (0, 1) and define
+   ϕγ (X) = X − γX(X ⊤ X − Ir ),            Φγ (X) = (ϕγ (X1 ), . . . , ϕγ (Xn )),     Fγ = WΦγ .
+Lemma A.3. At X̄ = 1 ⊗ Q ∈ C,
+                               NX̄ C = (1 ⊗ NQ St) ⊕ (1⊥ ⊗ Rp×r ),                              (38)
+                                                            ⊤
+and the sum is orthogonal, where NQ St = {QA : A = A }.
+
+Proof. The embedded Stiefel tangent space is TQ St = {Z : Q⊤ Z + Z ⊤ Q = 0}, whose Frobenius-
+orthogonal complement is NQ St = {QA : A = A⊤ } (Boumal, 2023, Section 7.3). Hence
+                                                                     b = n−1 P Hi . Then
+TX̄ C = {1 ⊗ Z : Z ∈ TQ St}. For a stack H = (H1 , . . . , Hn ), let H        i
+                      X                 D      E
+                          ⟨Hi , Z⟩ = n H, Z
+                                          b        for every Z ∈ TQ St .
+                           i
+
+Thus H ∈ NX̄ C if and only if H
+                              b ∈ NQ St. In that case,
+
+                                   H =1⊗H
+                                        b + (H − 1 ⊗ H),
+                                                     b
+where the second term has zero network average. This proves equation (38); orthogonality follows
+from the zero average.
+Lemma A.4. Let ρ⋆ (γ) = max{σ2 (W ), |1 − 2γ|}. At every X̄ ∈ C,
+                        DFγ (X̄)[u] = u,                                  u ∈ TX̄ C,            (39)
+                     DFγ (X̄)[v] F ≤ ρ⋆ (γ) ∥v∥F ,                        v ∈ NX̄ C.            (40)
+Moreover, choose ρ ∈ (ρ⋆ (γ), 1), and suppose
+                                     γ(6R + 3R2 ) ≤ ρ − ρ⋆ (γ).                                 (41)
+If X̄ ∈ C, v ∈ NX̄ C, ∥v∥F = 1, and Y − X̄ F ≤ R, then
+                                        ∥DFγ (Y)[v]∥F ≤ ρ.                                      (42)
+
+
+                                                  17
+Proof. Write X̄ = 1 ⊗ Q. At the feasible block Q,
+                             Dϕγ (Q)[H] = H − γQ(H ⊤ Q + Q⊤ H).
+Every ambient matrix has the orthogonal decomposition H = PQ H + Q sym(Q⊤ H). The derivative
+is the identity on the first component and multiplication by 1 − 2γ on the second. In particular, its
+operator norm is one.
+If u ∈ TX̄ C, then u = 1 ⊗ H for some H ∈ TQ St. The blockwise landing derivative fixes u, and
+W 1 = 1, so communication also fixes it. This proves equation (39).
+By Lemma A.3, write the orthogonal decomposition
+                           v = 1 ⊗ QA + z,           A = A⊤ ,       zb = 0.
+Communication fixes the consensus-normal component, on which the landing derivative acts by
+1 − 2γ. The same blockwise derivative maps the zero-average subspace into itself: its network
+                   z ] = 0. Afterward W − J contracts it by σ2 (W ) = ∥W − J∥2 . The two images
+average is Dϕγ (Q)[b
+remain orthogonal, and hence
+                                    2                           2             2
+                     DFγ (X̄)[v] F ≤ |1 − 2γ|2 ∥1 ⊗ QA∥F + σ2 (W )2 ∥z∥F
+                                                     2
+                                        ≤ ρ⋆ (γ)2 ∥v∥F .
+By homogeneity this proves equation (40) for every normal vector.
+It remains to control the derivative away from C. For one block, write Y = Q + E. Direct
+differentiation gives
+                  Dϕγ (Y )[H] = H − γ{H(Y ⊤ Y − Ir ) + Y (H ⊤ Y + Y ⊤ H)}.
+                                                                                           2
+The first difference from the corresponding expression at Q is bounded by (2 ∥E∥F + ∥E∥F ) ∥H∥F .
+Expanding the second difference into
+                  E(H ⊤ Q + Q⊤ H) + Q(H ⊤ E + E ⊤ H) + E(H ⊤ E + E ⊤ H)
+                               2
+bounds it by (4 ∥E∥F + 2 ∥E∥F ) ∥H∥F . Therefore
+                      ∥(Dϕγ (Y ) − Dϕγ (Q))[H]∥F ≤ γ(6R + 3R2 ) ∥H∥F                            (43)
+whenever ∥E∥F ≤ R. Applying this blockwise, using ∥W ∥2 = 1, and then combining it with the
+contraction at X̄ gives
+                      ∥DFγ (Y)[v]∥F ≤ {ρ⋆ (γ) + γ(6R + 3R2 )} ∥v∥F ≤ ρ,
+which is equation (42).
+
+Proof of Lemma 3.1 and Theorem 3.2. By the smooth nearest-point projection theorem (Boumal,
+2023, Theorem 5.53), shrink R, if necessary, so that the radius-R neighborhood is a tubular neighbor-
+hood of C. Let X̄ = 1 ⊗ X̄ be the unique nearest point to X. The tubular-neighborhood property
+gives X − X̄ ∈ NX̄ C, and every point of the normal segment
+                                   X̄ + t(X − X̄),         0 ≤ t ≤ 1,
+is within distance R of X̄. Moreover, Fγ (X̄) = X̄. The fundamental theorem of calculus and
+Lemma A.4 therefore give the stronger, fixed-representative estimate
+                                       Z 1
+                    Fγ (X) − X̄ F =        DFγ (X̄ + t(X − X̄))[X − X̄]dt
+                                            0                                     F
+                                        ≤ ρ X − X̄ F .                                          (44)
+Taking the distance from Fγ (X) to the nearest point in C can only decrease the left-hand side, so
+d(Fγ (X)) ≤ ρd(X).
+Now set γ = 1/3, for which ρ⋆ (1/3) = max{σ2 (W ), 1/3}. For example, after also imposing the
+tubular-radius restriction, any
+                                                                      
+                                    1       p
+                      0 < R ≤ min     , −1 + 1 + ρ − max{σ2 (W ), 1/3}
+                                    8
+
+                                                  18
+satisfies equation (41). This proves the contraction theorem.
+Finally, let F = F1/3 and Ψ(X) = X − F (X). With e = X − X̄ and r = Ψ(X), the fixed-
+                                  2         2
+representative estimate is ∥e − r∥F ≤ ρ2 ∥e∥F . Expanding its left-hand side and rearranging gives
+the restricted secant inequality
+                                            1          2    1 − ρ2
+                          Ψ(X), X − X̄ ≥       ∥Ψ(X)∥F +           d(X)2 .                     (45)
+                                            2                 2
+Thus both the contraction and the RSI use the same fixed nearest representative. Conversely, substi-
+tuting the RSI back into the exact identity
+                                  2                          2
+                     F (X) − X̄ F = d(X)2 + ∥Ψ(X)∥F − 2 Ψ(X), X − X̄
+recovers the fixed-representative contraction, so the two estimates are equivalent on this tube.
+Finally, if Xt+1 = F (Xt ) and d(X0 ) ≤ R, then d(Xt+1 ) ≤ ρd(Xt ) ≤ R. Induction gives
+d(Xt ) ≤ ρt d(X0 ). At γ = 1/3, equations (39) and (40) also give, at every X̄ ∈ C,
+                 DF (X̄)[u] = u (u ∈ TX̄ C),               DF (X̄)|NX̄ C op ≤ ρ⋆ < 1.              (46)
+
+This identifies the tangent and normal behavior of the linearization.
+
+B     S TOCHASTIC RECURSION AND ONE - STEP DESCENT
+Let Fk be the sigma-field generated by the initialization and all mini-batches (and any oracle
+randomness) strictly before time k. Equivalently, it is the history immediately before the time-k mini-
+batches are drawn. Thus Xk , X̄k , and all population gradients evaluated at Xk are Fk -measurable.
+Compactness and Assumptions 2.1–2.3 give finite constants Lg , Lf , Gf such that, throughout the
+tube,
+    ∥PX ∇fi (X) − PY ∇fi (Y )∥F ≤ Lg ∥X − Y ∥F ,                                                   (47)
+                 ∥grad f (Q)∥F ≤ Gf ,    Q ∈ St,                                                   (48)
+                                                                    Lf         2
+                   f (Q′ ) − f (Q) ≤ ⟨grad f (Q), Q′ − Q⟩ +            ∥Q′ − Q∥F ,      Q, Q′ ∈ St .
+                                                                     2
+                                                                                                   (49)
+These bounds follow from the stated local regularity on the compact tube. Since PX is uniformly
+bounded there, we enlarge G so that G ≥ 1 bounds both the batch gradient and ∥Si,k ∥F . This
+common bound will be used in the pathwise tube-invariance argument.
+
+B.1   N OISE AND PROJECTED - GRADIENT ESTIMATES
+
+Define
+                        Gi,k := PXi,k ∇fi (Xi,k ),          Ξi,k := Si,k − Gi,k ,
+and let Gk and Ξk denote the corresponding stacks. The raw-oracle assumption, the Fk -measurability
+of Xi,k , and linearity of U 7→ PXi,k U give
+                                 " b                           #
+                                  1X                   (ℓ)
+         E[Si,k | Fk ] = PXi,k E        ∇X Fi (Xi,k ; ζi,k ) Fk = PXi,k ∇fi (Xi,k ) = Gi,k .
+                                  b
+                                      ℓ=1
+
+Thus Sk = Gk + Ξk and E[Ξi,k | Fk ] = 0. Because conditionally independent raw mini-batches
+remain conditionally independent after the deterministic maps U 7→ PXi,k U , we have
+                                              E[Ξi,k | Fk ] = 0,                                   (50)
+                                                    2               2
+                                                           σ
+                                            E[ Ξ
+                                               bk        | Fk ] ≤
+                                                               ,                                   (51)
+                                                F          nb
+                                                2          nσ 2
+                                  E[∥(I − J)Ξk ∥F | Fk ] ≤       .                                 (52)
+                                                             b
+
+
+                                                    19
+Indeed, expanding the first squared norm conditionally gives
+                                          
+                                     2
+                          1 X                    1 X             2
+                    E          Ξi,k    Fk  = 2        E[∥Ξi,k ∥F | Fk ]
+                          n i                   n i
+                                              F
+                                                                    1 X
+                                                               +        E[⟨Ξi,k , Ξj,k ⟩ | Fk ].
+                                                                    n2
+                                                                            i̸=j
+
+For i ̸= j, conditional independence and equation (50) give
+
+                      E[⟨Ξi,k , Ξj,k ⟩ | Fk ] = ⟨E[Ξi,k | Fk ], E[Ξj,k | Fk ]⟩ = 0.
+
+This proves equation (51). Since I − J is an orthogonal projector,
+                                         2
+                                                    X            2
+                         E[∥(I − J)Ξk ∥F | Fk ] ≤       E[∥Ξi,k ∥F | Fk ],
+                                                                        i
+
+which proves equation (52).
+At the common feasible point X̄k , linearity of PX̄k and the definition of f give
+n−1 i grad fi (X̄k ) = grad f (X̄k ). Moreover, nonexpansiveness of the feasible tangent projection
+     P
+and the heterogeneity assumption imply
+           X                                   2   X                          2
+                grad fi (X̄k ) − grad f (X̄k ) F ≤    ∇fi (X̄k ) − ∇f (X̄k ) F ≤ nξ 2 .        (53)
+            i                                                       i
+
+By equation (47) and Jensen’s inequality,
+                                                                                                 2
+                                         2   1X
+                b k − grad f (X̄k )
+                G                          =     (Gi,k − grad fi (X̄k ))
+                                         F   n i
+                                                                                                 F
+                                                  1X                                         2         L2g
+                                             ≤                Gi,k − grad fi (X̄k ) F ≤                    d(Xk )2 .   (54)
+                                                  n   i
+                                                                                                       n
+
+                                                                                                                       2
+For the centered stack, insert the local gradients evaluated at X̄k . Using ∥I − J∥2 ≤ 1, ∥A + B∥F ≤
+      2           2
+2 ∥A∥F + 2 ∥B∥F , and equation (53) gives
+                    2
+                           X                            2      X                                     2
+     ∥(I − J)Gk ∥F ≤ 2           Gi,k − grad fi (X̄k ) F + 2          grad fi (X̄k ) − grad f (X̄k ) F
+                              i                                                     i
+                      ≤ 2L2g d(Xk )2 + 2nξ 2 .
+
+The population stack is measurable and the noise has zero conditional mean, so the conditional cross
+term vanishes. Together with equation (52), this yields
+
+                                              2                                                      nσ 2
+                       E[∥(I − J)Sk ∥F | Fk ] ≤ 2L2g d(Xk )2 + 2nξ 2 +                                    .            (55)
+                                                                                                      b
+The same orthogonality for the averaged noise gives
+                                  2                       2                     2
+                     E[ Sbk           | Fk ] = G
+                                               bk             + E[ Ξ
+                                                                   bk               | Fk ]
+                                  F                       F                     F
+                                                                            2       2L2g           σ2
+                                             ≤ 2 grad f (X̄k ) F +                       d(Xk )2 +    .                (56)
+                                                                                     n             nb
+Finally, the almost-sure oracle bound, enlarged at the start of this appendix, implies the pathwise
+estimates
+                                          √
+                                ∥Sk ∥ ≤ nG,   F        Sbk    ≤ G.                             (57)
+                                                                                    F
+
+
+                                                               20
+B.2    T HE DISAGREEMENT RECURSION
+
+The next estimate controls the normal component of the stochastic direction at X̄k . Using (I −
+PX̄k )PX̄k = 0, we obtain
+                                                           b
+                                                                                 !
+                                                         1X                 (ℓ)
+            (I − PX̄k )Si,k = (I − PX̄k )(PXi,k − PX̄k )     ∇X Fi (Xi,k ; ζi,k ) .
+                                                         b
+                                                                                ℓ=1
+
+From
+              (PX − PX̄k )U = −(X − X̄k ) sym(X ⊤ U ) − X̄k sym((X − X̄k )⊤ U )
+and ∥X∥2 ≤ 1 + R in the tube, we obtain
+
+                   (I − PX̄k )Si,k F ≤ LP G Xi,k − X̄k F ,                                LP := 2 + R.              (58)
+
+Lemma B.1. Fix an iteration k and let Yk = F (Xk ). If αk Sbk                             ≤ 1/2, then, for every η > 0,
+                                                                                      F
+                                                                          2
+           d(Yk − αk Sk )2 ≤ (1 + η) Yk − 1 ⊗ X̄k F
+                                      (                                                                       )
+                                                             2
+                                                                                 X                        2
+                               + Ct (η)αk2       ∥(I − J)Sk ∥F +                          (I − PX̄k )Si,k F
+                                                                                  i
+                                                          4
+                               + Ct (η)nαk4       Sbk            ,                                                  (59)
+                                                          F
+
+where Ct (η) = 2(1 + η −1 ) max{1, Cp2 }.
+
+
+Proof. Use the feasible comparison point PSt (X̄k − αk PX̄k Sbk ). Lemma A.2, applied at X̄k , has
+LX̄k [PX̄k Sbk ] = PX̄k Sbk . Hence
+
+                           PSt (X̄k − αk PX̄k Sbk )
+                              = X̄k − αk PX̄ Sbk + RX̄ (−αk PX̄ Sbk ),
+                                                 k                        k           k                             (60)
+                                                                                           2
+                             RX̄k (−αk PX̄k Sbk )             ≤ Cp αk2         PX̄k Sbk         .
+                                                         F                                 F
+
+The condition αk Sbk   ≤ 1/2 guarantees the radius required in that lemma. Direct subtraction
+                     F
+gives
+
+                           Yk − αk Sk − 1 ⊗ PSt (X̄k − αk PX̄k Sbk )
+                              = Yk − 1 ⊗ X̄k − αk (Sk − 1 ⊗ PX̄k Sbk )
+                                − 1 ⊗ RX̄ (−αk PX̄ Sbk ).
+                                             k                       k
+
+
+The middle bracket has the exact orthogonal decomposition
+
+                       Sk − 1 ⊗ PX̄k Sbk = (I − J)Sk + 1 ⊗ (I − PX̄k )Sbk .                                         (61)
+Indeed, the first term has zero network average and the second is a consensus stack. Jensen’s
+inequality further gives
+                                              2          X                                  2
+                          n (I − PX̄k )Sbk           ≤                   (I − PX̄k )Si,k F .                        (62)
+                                              F
+                                                             i
+
+Apply equation (28) first to the initial error and the sum of the last two terms, and then use
+          2           2            2
+∥B + C∥F ≤ 2 ∥B∥F + 2 ∥C∥F . Equations (60)– (62), together with PX̄k Sbk                  ≤ Sbk ,
+                                                                                        F           F
+give equation (59). Finally, distance to C is no larger than the norm to the particular feasible stack
+1 ⊗ PSt (X̄k − αk PX̄k Sbk ), which completes the proof.
+
+
+                                                         21
+Proof of Lemma 3.4. Put Yk = F (Xk ) and use the current nearest representative X̄k = 1 ⊗ X̄k .
+The fixed-representative contraction equation (44) gives
+                                           Yk − X̄k F ≤ ρd(Xk ).                                   (63)
+Moreover, equation (58) gives
+                            X                            2
+                                        (I − PX̄k )Si,k F ≤ L2P G2 d(Xk )2 .                       (64)
+                               i
+
+Temporarily impose αk G ≤ 1/2; the fiber restriction equation (80) below is strictly stronger. Apply
+Lemma B.1 with η = (1 − ρ2 )/(2ρ2 ). Conditional expectation, followed by equations (55) and (56),
+                                4              2
+and the pathwise inequality Sbk   ≤ G2 Sbk , yields
+                                     F               F
+                                    2
+                                                                                     nσ 2
+                                                                                         
+                  2         1+ρ          2     2        2    2   2        2       2
+        E[d(Xk+1 ) | Fk ] ≤       d(Xk ) + Ct αk (2Lg + LP G )d(Xk ) + 2nξ +
+                              2                                                       b
+                                        (                                        )
+                                                                 2             2
+                                                          2  2Lg             σ
+                            + Ct nG2 αk4 2 grad f (X̄k ) F +       d(Xk )2 +       ,        (65)
+                                                               n             nb
+
+where Ct = 2(1 + ρ2 )(1 − ρ2 )−1 max{1, Cp2 }. Let
+
+                                   Cd := Ct {2L2g + L2P G2 + 2G2 L2g }.                            (66)
+
+Because αk ≤ 1, all multiples of d(Xk )2 after (1 + ρ2 )/2 in equation (65) are at most Cd αk2 d(Xk )2 .
+Therefore the explicit condition
+                                                   s
+                                                       1 − ρ2
+                                     αk ≤ αd :=                                                   (67)
+                                                        4Cd
+gives
+                                        1 + ρ2            3 + ρ2
+                                               + Cd αk2 ≤        < 1.                              (68)
+                                          2                 4
+The explicit choice
+                                           C1 := 2Ct max{1, G2 }                                   (69)
+dominates every remaining coefficient, independently of k, n, b, σ, ξ, and gives
+                                         3 + ρ2                             σ2
+                                                                               
+                             2                        2           2     2
+                  E[d(Xk+1 ) | Fk ] ≤           d(Xk ) + C1 nαk ξ +
+                                            4                                 b
+                                                                            2
+                                                                             
+                                                 4                   2    σ
+                                         + C1 nαk    grad f (X̄k ) F +          ,                  (70)
+                                                                          nb
+which is the claimed stochastic recursion.
+It remains to justify that every estimate above is applied inside the tube. Nearest-point minimality
+and equations (44) and (57) give the pathwise inequality
+                                   d(Xk+1 ) ≤ d(F (Xk )) + αk ∥Sk ∥F
+                                                           √
+                                            ≤ ρd(Xk ) + αk nG.                                     (71)
+If d(X0 ) ≤ R/2 and
+                                                         (1 − ρ)R
+                                           α0 ≤ αt :=       √     ,                                (72)
+                                                          2 nG
+then the induction hypothesis d(Xk ) ≤ R implies
+                                                    1−ρ    1+ρ
+                            d(Xk+1 ) ≤ ρR +             R=     R < R.
+                                                     2      2
+The initialization starts the induction, proving tube invariance.
+
+
+                                                      22
+B.3    L ANDING AVERAGE AND POLAR RADII
+
+For the algorithmic value γ = 1/3, write
+                                       γX         ⊤
+                               Fbk = −     Xi,k (Xi,k Xi,k − Ir ).
+                                       n i
+
+Since X̄k⊤ X̄k = Ir ,
+                         ⊤
+                        Xi,k Xi,k − Ir = (Xi,k − X̄k )⊤ Xi,k + X̄k⊤ (Xi,k − X̄k ).
+Thus, on the radius-R tube,
+                   ⊤
+                  Xi,k Xi,k − Ir F ≤ (2 + R) Xi,k − X̄k F ,                        ∥Xi,k ∥2 ≤ 1 + R.   (73)
+Set
+                    La := γ(1 + R)(2 + R),                        Ca := γ 2 (2 + R)2 .                 (74)
+       P      2    P       2
+Using ∥ i Ai ∥F ≤ n i ∥Ai ∥F gives
+                                                    2       L2a
+                                            Fbk         ≤       d(Xk )2 .                              (75)
+                                                    F       n
+                                              ⊤                                ⊤
+For the tangent component, symmetry of Xi,k     Xi,k − Ir implies PX̄k [X̄k (Xi,k Xi,k − Ir )] = 0, and
+hence
+                              ⊤                                       ⊤
+                 PX̄k [Xi,k (Xi,k Xi,k − Ir )] = PX̄k [(Xi,k − X̄k )(Xi,k Xi,k − Ir )].
+The feasible tangent projection is nonexpansive, so
+                                            γ(2 + R) X                   2
+                             PX̄k Fbk   ≤                   Xi,k − X̄k F .
+                                      F         n       i
+
+After squaring,
+                                            2       Ca            Ca
+                                 PX̄k Fbk       ≤     2
+                                                        d(Xk )4 ≤    d(Xk )4 .                         (76)
+                                            F       n             n
+                          bk − X̄k                       √
+Jensen’s inequality gives X                     ≤ d(Xk )/ n. Write the right polar decomposition as
+                                            F
+X                         b ⊤X
+bk = X̄k Hk , where Hk = (X  bk )1/2 ≻ 0. By equation (34),
+                           k
+
+                            σj (X
+                                bk ) = λj (Hk ) = σj (Hk ),                 j = 1, . . . , r.          (77)
+
+Moreover, ∥Hk − Ir ∥F = X
+                        bk − X̄k                , because X̄k⊤ X̄k = Ir . Hence every eigenvalue of Hk lies
+                                            F
+in [r− , r+ ], where
+                                         R                    R
+                               r− := 1 − √ ,      r+ := 1 + √ .                                        (78)
+                                           n                   n
+In particular, R ≤ 1/8 gives r− ≥ 7/8. The averaged update is
+                                   bk+1 − X
+                                   X      bk = ∆k := Fbk − αk Sbk .                                    (79)
+Equations (57) and (75) imply
+                                                 La R
+                                      ∥∆k ∥F ≤ √ + αk G.
+                                                    n
+The numerator in the following quantity is positive:
+                                                          √
+                                          r− /2 − La R/ n
+                                  αf :=                       > 0.                             (80)
+                                                  G
+                                         √
+Indeed, r− /2 ≥ 7/16, whereas La R/ n ≤ (51/64)(1/8) = 51/512 < 7/16. Consequently,
+αk ≤ αf ensures
+                                          ∥∆k ∥F ≤ r− /2,                                      (81)
+so Lemma A.2 applies at every iteration. Notice also that αf G < 1/2; hence the same cap guarantees
+the polar radius used in Lemma B.1.
+
+
+                                                            23
+B.4     O NE - STEP DESCENT
+
+Proof of Lemma 3.6. Lemma A.2 and equation (79) give the exact identity
+                                    X̄k+1 − X̄k = LXbk [PX̄k ∆k ] + RXbk (∆k ).                                                  (82)
+Substitution into equation (49) produces four terms:
+                               D                              E      D                               E
+  E[f (X̄k+1 ) − f (X̄k )] ≤ E grad f (X̄k ), LXbk [PX̄k Fbk ] − αk E grad f (X̄k ), LXbk [PX̄k Sbk ]
+                                 D                          E L
+                                                                  f                  2
+                             + E grad f (X̄k ), RXbk (∆k ) +        E X̄k+1 − X̄k F .                 (83)
+                                                                 2
+We bound these terms in their displayed order, keeping every absorption coefficient explicit.
+First decompose Sbk = G   bk + Ξ
+                               b k . All factors in the inner product containing the current noise, except
+the noise itself, are Fk -measurable. Linearity and equation (50) therefore give
+                                D                                E
+                              E[ grad f (X̄k ), LXbk [PX̄k Ξb k ] | Fk ] = 0.
+
+Since PX̄k grad f (X̄k ) = grad f (X̄k ),
+
+                                PX̄k G                          b k − grad f (X̄k )).
+                                     b k = grad f (X̄k ) + PX̄ (G
+                                                              k
+
+Using equations (32), (31), and (54), then applying Cauchy–Schwarz, gives
+                                                                r
+                                       1                                                   2
+                                                             Lg                  2 Ed(Xk )
+   D                             E
+                                                         2
+ E grad f (X̄k ), LXbk [PX̄k Sk ] ≥
+                             b           E grad f (X̄k ) F −     E grad f (X̄k ) F           .
+                                      r+                     r−                       n
+The scalar inequality ab ≤ a2 /(4r+ ) + r+ b2 now yields
+           D                               E    3αk                 2   r+ L2g αk     2
+      −αk E grad f (X̄k ), LXbk [PX̄k Sbk ] ≤ −     E grad f (X̄k ) F +    2 n Ed(Xk ) .                                         (84)
+                                                4r+                       r−
+
+For the landing term, equation (31), Cauchy–Schwarz, and the weaker form of equation (76) give
+                                                 √
+                                                   Ca
+               D                             E        q
+                                                                                 2
+             E grad f (X̄k ), LXbk [PX̄k Fk ] ≤
+                                         b         √    Ed(Xk )4 E grad f (X̄k ) F .        (85)
+                                                r− n
+
+For the polar remainder, Lemma A.2 gives
+
+                                        RXbk (∆k )       ≤ Cp PX̄k ∆k F ∥∆k ∥F .
+                                                     F
+                    2                   2            2
+Applying ∥A + B∥F ≤ 2 ∥A∥F + 2 ∥B∥F to both squared factors and multiplying the results gives
+                        2                                   2            2                        2           2
+                                    2
+            PX̄k ∆k F ∥∆k ∥F ≤ 4{ PX̄k Fbk                       Fbk         + αk2 PX̄k Fbk           Sbk
+                                                            F            F                        F           F
+                                                                     2             2                      2             2
+                                              + αk2      PX̄k Sbk            Fbk       + αk4   PX̄k Sbk           Sbk       }.   (86)
+                                                                     F             F                      F             F
+
+The four products in equation (86) are bounded one by one by equations (75), (76), (57), and (56).
+After taking expectation, the result is
+               2            2       4Ca (G2 + L2a R2 )            4G2 L2a αk2
+  E[ PX̄k ∆k F ∥∆k ∥F ] ≤                              Ed(Xk )4 +             Ed(Xk )2
+                                             n                        n
+                                                              2   8G2 L2g αk4                   σ2
+                                    + 8G2 αk4 E grad f (X̄k ) F +             Ed(Xk )2 + 4G2 αk4 . (87)
+                                                                     n                          nb
+                                                                                                  2
+For example, the last product in equation (86) is at most 4G2 αk4 Sbk ; applying equation (56)
+                                                                        F
+produces exactly the last three terms in equation (87). The other three products give the first two
+terms, after using d(Xk ) ≤ R and n ≥ 1.
+
+
+                                                                24
+                            √                       P √
+By Cauchy–Schwarz and           x1 + · · · + xm ≤    j       xj , the first and third terms of equation (87)
+contribute, respectively,
+                            p
+                      2Cp    Ca (G2 + L2a R2 )
+                                               q
+                                                                          2
+                                √                Ed(Xk )4 E grad f (X̄k ) F ,                          (88)
+                                  n
+                       √                             2
+                      2 2Cp Gαk2 E grad f (X̄k ) F .                                        (89)
+For the other three square-root products, Young’s inequality gives
+                              s
+                                                  2
+                                  E grad f (X̄k ) F Ed(Xk )2
+                  2Cp GLa αk
+                                              n
+                            αk                    2      16r+ Cp2 G2 L2a αk
+                        ≤        E grad f (X̄k ) F +                         Ed(Xk )2 ,     (90)
+                           16r+                                  n
+                                   s
+                                                       2
+                    √            2
+                                     E grad f (X̄k ) F Ed(Xk )2
+                  2 2Cp GLg αk
+                                                   n
+                            αk                    2      32r+ Cp2 G2 L2g αk3
+                        ≤        E grad f (X̄k ) F +                         Ed(Xk )2 ,
+                           16r+                                  n
+                            r
+                          2   σ2                   2
+                  2Cp Gαk         E grad f (X̄k ) F
+                              nb
+                            αk                    2                      σ2
+                        ≤        E grad f (X̄k ) F + 16r+ Cp2 G2 αk3 .
+                           16r+                                          nb
+Since αk ≤ 1, the two αk remainders are bounded by the required αk Ed(Xk )2 /n and αk2 σ 2 /(nb)
+                         3
+
+terms. These three applications spend exactly 3αk /(16r+ ) of the descent coefficient.
+It remains to bound the chord term. Equations (82), (31), (33), and (81) give
+                                                           
+                                               −1    Cp r−
+                          X̄k+1 − X̄k F ≤ r−      +             PX̄k ∆k F .
+                                                       2
+                2                   2                    2
+Also, PX̄k ∆k F ≤ 2 PX̄k Fbk + 2αk2 PX̄k Sbk . Consequently, by equations (76) and (56),
+                           F                 F
+                                          2 
+     Lf               2        −1   C  r
+                                     p −        Ca                                 2
+        E X̄k+1 − X̄k F ≤ Lf r−   +                Ed(Xk )4 + 2αk2 E grad f (X̄k ) F
+      2                               2         n
+                                                                         )
+                                                2L2g αk2        2   2σ
+                                                                       2
+                                              +          Ed(Xk ) + αk      .          (91)
+                                                   n                  nb
+
+We now collect the coefficients. The main descent in equation (84) is −12αk /(16r+ ). The
+three Young inequalities above add 3αk /(16r+ ). The only remaining positive multiples of
+                2
+E grad f (X̄k ) F are equation (89) and the second term of equation (91). Put
+                                                       2
+                        √
+                                        
+                                           −1    Cp r−                     1
+                Cg := 2 2Cp G + 2Lf r− +                  ,     αg :=          .      (92)
+                                                   2                   16r+ Cg
+Then αk ≤ αg implies Cg αk2 ≤ αk /(16r+ ), leaving −8αk /(16r+ ) = −αk /(2r+ ). Thus we may
+take
+                                                     1
+                                            C3 :=       .                                (93)
+                                                   2r+
+All other coefficients were displayed above. We may take
+                                                                          2        
+                        r+ L2g
+                                                             
+                                      2  2   2       2        −1    Cp r−     2     
+                     
+                         2    + 16r+ Cp G (La + 2Lg ) + 2Lf r− +             Lg ,  
+                     
+                     
+                     
+                        r−                                           2              
+                                                                                     
+                                                                                     
+                                                                                     
+                     
+                                                      2                   2     
+                                                                                     
+        C2 := max 16r+ Cp2 G2 + Lf r−       −1   C p r−           −1    Cp r−
+                                               +           , Lf r− +             Ca , .
+                                                   2                     2
+                        √
+                     
+                                                                                    
+                                                                                     
+                                                                                    
+                          C
+                                                                                    
+                            a
+                                   p                                                
+                                            2    2
+                               + 2Cp Ca (G + La R )  2
+                     
+                                                                                    
+                                                                                     
+                                                                                    
+                         r−
+
+                                                    25
+Equations (83)– (91) now give
+                                                          2   C2 αk            C2 αk2 σ 2
+        E[f (X̄k+1 ) − f (X̄k )] ≤ −C3 αk E grad f (X̄k ) F +       Ed(Xk )2 +
+                                                               n                   nb
+                                     C2             C
+                                                        q
+                                                      2                            2
+                                   +    Ed(Xk )4 + √      Ed(Xk )4 E grad f (X̄k ) F ,           (94)
+                                     n                n
+which proves Lemma 3.6.
+
+The constants C2 and C3 are fixed entirely by this one-step argument: C3 is the descent coefficient
+left after the four explicit absorptions, while C2 dominates the variance, disagreement, fourth-order,
+and mixed remainders. The stable scalar energy estimate used in Appendix C only accumulates the
+already established disagreement recursion.
+
+C     E RROR ACCUMULATION AND RATE PROOFS
+All constants in this appendix depend only on the compact tube, smoothness and oracle bounds,
+and the fixed network spectral gap. They are independent of K, b, σ, ξ. The numbered constants
+C0 , C1 , C2 , C3 in the main statements denote common enlargements of the fixed constants below.
+
+C.1   S TABLE - ENERGY WEIGHTED DISAGREEMENT SUMMATION
+
+We use the following scalar energy estimate from Xu et al. (2015, Lemma 2) to accumulate the stable
+disagreement recursion, omitting the unused forcing term at the final index.
+Lemma C.1 (Stable scalar energy estimate). Suppose nonnegative sequences satisfy vk+1 ≤ ηvk +wk ,
+where 0 < η < 1. Then, for every K ≥ 1,
+                         K
+                                !1/2     √      K−1
+                                                        !1/2 r
+                        X
+                              2            2    X
+                                                      2               2
+                             vk      ≤              wk        +           v0 .                 (95)
+                                        1−η                        1 − η2
+                        k=0                        k=0
+                                  √
+Let αk be either constant or α0 / k + 1, so that 0 < αk+1 ≤ αk ≤ α0 ≤ 1. Set
+                                                              2                     σ2
+               Dk := Ed(Xk )2 ,       Gk := E grad f (X̄k ) F ,        A := ξ 2 +      .
+                                                                                     b
+Taking
+√        total expectation
+                     P √in equation (70), multiplying
+                                               √           by αk+1 , taking square roots, and using
+   x1 + · · · + xm ≤ j xj gives, for vk := αk Dk ,
+                     p                                                     r
+                        3 + ρ2      p           3/2
+                                                      p        5/2
+                                                                   p         C1 σ 2 5/2
+              vk+1 ≤           vk + C1 nA αk + C1 n αk                Gk +           αk .       (96)
+                         2                                                       b
+                 p              3/2     p                 5/2
+For example, αk+1 αk2 ≤ αk and αk+1 αk4 ≤ αk . Only these two index-shift inequali-
+ties are needed.
+                                 p
+Apply Lemma C.1 with η =           3 + ρ2 /2, and use the triangle inequality for the three forcing
+sequences in equation (96). Squaring the resulting four-term bound with (a1 + · · · + a4 )2 ≤ 4 j a2j
+                                                                                               P
+yields
+            K
+                           (                                                               )
+                                                                                2 X
+          X                                  X                X            C1 σ
+               αk Dk ≤ CE α0 D0 + C1 nA           αk3 + C1 n      αk5 Gk +              αk5 ,   (97)
+                                                                             b
+         k=0                                 k<K             k<K                 k<K
+where the explicit fixed choice
+                                         (                              )
+                                                         2     8
+                           CE := 4 max                       ,
+                                             (1 − 3 + ρ /2) 1 − ρ2
+                                                 p
+                                                       2   2
+
+is independent of K, b, σ, ξ (and is uniform over a network family whenever ρ is bounded uniformly
+below one). Finally,
+                                      αk5 Gk ≤ α04 αk Gk ,
+                                      σ2 5                 σ2
+                                                             
+                                                     2
+                                         α ≤n ξ +               αk3 ,
+                                       b k                  b
+
+
+                                                   26
+because αk ≤ 1 and n ≥ 1. The prescribed initialization is deterministic, so D0 = d(X0 )2 ; for a
+random initialization the same proof simply replaces this quantity by its expectation. Dropping the
+nonnegative k = K term on the left and taking C0 ≥ CE max{1, C1 } proves
+                        (                                                                       )
+                                                σ2 X 3
+                                                  
+ X
+                2                  2        2                       4
+                                                                      X                       2
+     αk Ed(Xk ) ≤ C0 α0 d(X0 ) + n ξ +                     αk + nα0        αk E grad f (X̄k ) F .
+                                                 b
+ k<K                                                 k<K              k<K
+                                                                                                (98)
+Conditional independence gives the one-step 1/(nb) variance bound, and the energy argument retains
+the powers of n, b, and αk required by the master bound. The final αk5 noise term is deliberately
+upper-bounded by the displayed nAαk3 network term.
+
+C.2   H IGHER - ORDER ACCUMULATION
+
+Lemma C.2 (Higher-order
+                     √ accumulation). Suppose tube invariance holds and the stepsize is either
+constant or αk = α0 / k + 1, with 0 < α0 ≤ 1. There is a fixed Ch > 0 such that, for every ε > 0
+and K ≥ 1,
+                 C2 X                 C2 X
+                                               q
+                                                                          2
+                          Ed(Xk )4 + √           Ed(Xk )4 E grad f (X̄k ) F
+                  n                     n
+                     k<K                  k<K
+                                  2
+                                             
+                            d(X0 )     d(X0 )       X                      2
+                     ≤ Ch           + √         +ε      αk E grad f (X̄k ) F
+                              n           n
+                                                    k<K
+                                       
+                                      1 X
+                        + Ch α0 +              αk Ed(Xk )2 .                                 (99)
+                                      ε
+                                            k<K
+
+
+Proof. Iterating the pathwise recursion equation (71) gives
+                                                         k−1
+                                                  √      X
+                                        k
+                            d(Xk ) ≤ ρ d(X0 ) + nG           ρk−1−ℓ αℓ .                      (100)
+                                                         ℓ=0
+    a constant schedule, the convolution in equation (100) is at most αk /(1 − ρ). For αk =
+For √
+α0 / k + 1, set j = k − 1 − ℓ. For 0 ≤ j ≤ k − 1,
+                                           s
+                                αk−1−j       k+1 p
+                                         =         ≤ j + 2,
+                                   αk        k−j
+where the squared inequality follows from (j + 2)(k − j) − (k + 1) = (j + 1)(k − j − 1) ≥ 0.
+Therefore both schedules obey
+                                                       ∞
+                                              √       X p
+                          d(Xk ) ≤ ρk d(X0 ) + nGαk       ρj j + 2.                    (101)
+                                                          j=0
+The series in equation (101) is finite by the ratio test.       Its lower bound 1/(1 − ρ) also
+covers constant stepsizes.
+Squaring equation (101), multiplying by d(Xk )2 , and then using the pathwise tube bound d(Xk ) ≤ R
+gives
+                      Ed(Xk )4 ≤ 2R2 ρ2k d(X0 )2
+                                                                2
+                                                  X∞
+                                                        p
+                                   + 2nG2 αk2        ρj j + 2 Ed(Xk )2 .                     (102)
+                                                  j=0
+
+Consequently, geometric summation and αk2 ≤ α0 αk imply
+            C2 X                2C2 R2 d(X0 )2
+                    Ed(Xk )4 ≤
+             n                  1 − ρ2     n
+                k<K
+                                                       2
+                                             X∞              X
+                                                  p
+                                   + 2C2 G2    ρj j + 2 α0   αk Ed(Xk )2 .                  (103)
+                                               j=0                   k<K
+
+
+
+                                                 27
+                                                  √        √    √                     2
+Next, take the square root of equation (102), use x + y ≤ x + y and E grad f (X̄k ) F ≤ G2f ,
+                     √
+and multiply by C2 / n. This yields, term by term,
+    C
+         q
+                                       2
+    √2 Ed(Xk )4 E grad f (X̄k ) F
+       n
+          √
+                                                          
+                                                ∞
+             2C2 RGf k             √           X     p         q
+                                                                                         2
+        ≤      √       ρ d(X0 ) + 2C2 G           ρj j + 2 αk Ed(Xk )2 E grad f (X̄k ) F
+                 n                             j=0
+          √
+             2C2 RGf k                                 2
+        ≤      √       ρ d(X0 ) + εαk E grad f (X̄k ) F
+                 n
+                                    2
+                       ∞
+             C22 G2 X j p
+          +               ρ j + 2 αk Ed(Xk )2 ,
+               2ε     j=0
+
+where the last line is Young’s inequality. Summing this display and using k<K ρk ≤ (1 − ρ)−1 ,
+                                                                          P
+then combining it with equation (103), proves equation (99) after choosing Ch no smaller than the
+finitely many displayed fixed coefficients.
+
+C.3    O NE UNIFIED STEPSIZE CAP AND THE MASTER BOUND
+
+Sum equation (94) from k = 0 to K − 1, use f (X̄K ) ≥ inf X∈St f (X), and apply Lemma C.2 with
+ε = C3 /4. Moving this part of the gradient sum to the left gives directly
+                                                                  d(X0 )2
+                                                                                   
+ 3C3 X                       2                                               d(X0 )
+          αk E grad f (X̄k ) F ≤ f (X̄0 ) − inf f (X) + Ch                 + √
+  4                                          X∈St                    n          n
+     k<K
+                                           2 X
+                                                                             X
+                                      C2 σ                                  4
+                                   +            αk2 + C2 + Ch α0 +                    αk Ed(Xk )2 .
+                                       nb                                  C3
+                                               k<K                                     k<K
+                                                                                                     (104)
+       −1
+Here n ≤ 1 was used for the disagreement term in equation (94). Inserting equation (98) into
+equation (104), and using α0 ≤ 1, shows that the only term returned to the gradient sum is at most
+                                          
+                                          4          X                       2
+                   C0 n C2 + C h 1 +             α04     αk E grad f (X̄k ) F .
+                                         C3
+                                                          k<K
+
+Thus every local restriction and the final feedback absorption are enforced by the single sufficient cap
+                                                        √                             
+                              (1 − ρ)R r− /2 − La R/ n
+                                 √
+                         1, 2 nG ,
+                         
+                                                            ,                         
+                                                                                       
+                                                   G
+                                                                                      
+                                                                                       
+             ᾱ := min     s
+                                                                                   1/4   .         (105)
+                              1 − ρ2
+                                                                                
+                                           1                    C3                    
+                         
+                                    ,          ,                                      
+                                                                                       
+                               4Cd 16r+ Cg          4C0 n{C2 + Ch (1 + 4/C3 )}
+                                                                                      
+
+All entries are positive. In order, they enforce normalization, tube invariance, the polar-fiber radii, the
+disagreement margin, the linear descent absorption, and the final error-feedback absorption.
+If α0 ≤ ᾱ, the last entry of equation (105) makes the returned coefficient at most C3 /4. Moving it to
+the left of equation (104) leaves at least C3 /2. After enlarging the numbered constants, we obtain
+                                                                                            
+          C3 X                          2                                            d(X0 )
+                   αk E grad f (X̄k ) F ≤ C0 f (X̄0 ) − inf f (X) + d(X0 )2 + √
+           2                                                X∈St                         n
+              k<K
+                                               C1 σ 2 X 2                     σ2 X 3
+                                                                                
+                                            +              αk + C2 n ξ 2 +              αk .    (106)
+                                                 nb                            b
+                                                      k<K                          k<K
+                      P
+Dividing by (C3 /2) k<K αk , and using the definitions in the main text, proves Theorem 3.7.
+
+
+
+                                                     28
+C.4   C OROLLARIES AND THE EXPLICIT NETWORK TRANSIENT
+             √
+For αk = α0 / k + 1, elementary integral comparisons give
+             X           √          X                                  X
+                αk ≥ α0 K,              αk2 ≤ α02 (1 + log K),              αk3 ≤ 3α03 .
+             k<K                      k<K                             k<K
+
+Substitution into equation (18) proves Corollary 3.8; the minimum of nonnegative values is no larger
+than their positive weighted average.
+For a constant step α ≤ ᾱ, equation (18) gives
+                                              C1 ασ 2              σ2
+                                                                     
+              1 X                 2   C0 E0                  2   2
+                  E grad f (X̄k ) F ≤       +         + C2 nα ξ +       .                      (107)
+              K                       αK        nb                  b
+                 k<K
+
+For the horizon-dependent choice equation (20), the definition of the minimum and max{x, y} ≤
+x + y give, for every K ≥ 1,
+                                                                (nξ 2 )1/3
+                                          
+                            1       1    1 1           σ
+                                ≤     +          + √         +             ,             (108)
+                         αK K       ᾱ c K         c nbK         cK 2/3
+                         αK σ 2            cσ 2               cσ
+                                ≤           p            ≤√         ,                    (109)
+                           nb     nb{1 + σ K/(nb)}            nbK
+                           2 2         c2 nξ 2         c2 (nξ 2 )1/3
+                         nαK ξ ≤                     ≤               ,                         (110)
+                                 {1 + (nξ 2 K)1/3 }2       K 2/3
+                           2 2
+                         nαK σ          c2 nσ 2          c2 n2
+                               ≤         p            ≤        .                               (111)
+                           b     b{1 + σ K/(nb)}2          K
+
+The second inequality uses z 2 /(1 + z) ≤ z, the third uses z 3 /(1 + z)2 ≤ z, and the fourth uses
+z 2 /(1 + z)2 ≤ 1, all for z ≥ 0. Under the fixed-network or uniformly
+                                                              √         gapped-family conditions of
+               the explicit cap equation (105) gives ᾱ−1 = O( n). Substitution into equation (107),
+Corollary 3.9, √
+together with n/K ≤ n2 /K, therefore proves the always-valid bound
+                                                               (nξ 2 )1/3   n2
+                                                                              
+                    1 X                      2           σ
+                            E grad f (X̄k ) F = O √          +            +      .             (112)
+                   K
+                     k<K
+                                                        nbK      K 2/3      K
+
+For fixed problem and network constants, the last term is no larger than the sampling term when
+σ > 0 and K ≥ n5 b/σ 2 , or no larger than the heterogeneity term when ξ > 0 and K ≥ n5 /ξ 2 .
+Whenever either condition holds, the last term in equation (112) is absorbed by one of the first two,
+which gives the post-transient two-term form discussed after Corollary 3.9.
+
+D     A DDITIONAL E XPERIMENTAL D ETAILS AND R ESULTS
+D.1   S UPPLEMENTARY EXPERIMENTAL SETTINGS
+
+All nodes start from the same polar projection of a Gaussian matrix. PCA gradients use the empirical
+covariance, and subspace distances are computed by orthogonal Procrustes alignment (Chen et al.,
+2021). The reference in Figure 2 is the population principal subspace; Figures 3 and 4 use the full
+empirical principal subspace. Synthetic covariance eigenvalues are 0.8j , j = 0, . . . , p − 1, in a
+random orthogonal basis. For the network comparison, ER graphs threshold shared edge uniforms,
+giving nested edge sets; graphs are generated independently of the data.
+Figure 2 and LRMC use fresh uniform minibatches, independent across iterations and nodes, without
+replacement within each batch. The heterogeneity experiment uses exact local gradients.
+The LRMC scalability data distributions and dimensions are specified in Section 4.2. Each stochastic
+gradient solves the sampled columnwise least-squares problems. A column contributes (XΩj vj (X) −
+yj,Ωj )vj (X)⊤ on observed rows and zero elsewhere, averaged over the sampled columns. The
+reduced loss is smooth where the observed submatrices XΩj have full column rank (Golub & Pereyra,
+1973).
+
+
+                                                  29
+                                                                                √
+Stepsize legends show coefficients before scaling. Figure 2 uses αk = α0 / k + 1, with      p no ad-
+ditional
+p                     p PCA, MNIST PCA, and LRMC scalability multiply α
+         scaling. Synthetic                                                          bn by n/300,
+   n/300/10000,√and n/800, respectively. The LRMC coefficients (0.2, 0.3, 0.4) give actual step-
+sizes (0.02, 0.03 2, 0.08). Heterogeneity uses the unscaled constant 7 × 10−4 . In Figure 2, DRSGD
+uses 1 communication round, consensus stepsize 1, and the polar retraction (Chen et al., 2021). Both
+methods share data, initialization, minibatch streams, and stepsizes; their execution order alternates.
+Figure 2 simulates all nodes in 1 Python process on the server. Figures 3 and 5 use MPI neighbor
+communication on the same server, with 1 physical core per node and single-threaded BLAS.
+Algorithm time includes sampling, gradient evaluation, communication, and updates, and excludes
+initialization and diagnostics. Figure 2 and LRMC scalability use 20 untimed warm-up updates on a
+separate state.
+Figure 2 records diagnostics every 50 updates. LRMC scalability records the initial state, the first
+update, and approximately every 5 epochs thereafter. Both figures pair median cumulative time with
+median error at the same recorded iteration, without interpolation. PCA scalability uses pointwise
+medians on common epoch or time grids.
+
+D.2   A DDITIONAL RESULTS ON STOCHASTIC MATRIX COMPLETION
+
+We compare P LADOS and DRSGD (Chen et al., 2021) on the LRMC problem in equation (25),
+with p = 100, m = 1000, r = 5, and n = 8. Data follow the construction in Section 4.2. Each
+entry is observed independently with probability 10r(p + m − r)/(pm) = 0.5475, so the expected
+number of observations is 10 times the degrees of freedom of a rank-r matrix. Each node holds 125
+columns and draws   √ fresh batches of 12 columns on a ring. Both methods perform 3000 updates
+using αk = nα0 / k + 1, with α0 ∈ {0.04, 0.06, 0.08}; legends show α0 before scaling. DRSGD
+uses 1 communication round, consensus stepsize 1, and the polar retraction. The methods share data,
+initialization, and minibatch streams. All nodes are simulated in 1 process on the same local machine,
+with single-threaded BLAS and the timing exclusions in Appendix D.1.
+Figure 6 reports the Riemannian gradient norm and the consensus error ∥Xk − X̄k ∥F , where
+X̄k = 1 ⊗ X̄k . Each point pairs median cumulative wall-clock time with median error at the same
+iteration over 3 runs. Across the 3 stepsizes, P LADOS rapidly reduces consensus error and maintains
+low disagreement as the steps diminish. Compared with DRSGD, P LADOS shows a slight advantage,
+while both methods reach comparable final Riemannian gradient norms. These results show stable
+consensus behavior for the tested stepsizes without retractions.
+
+                               (a) Stationarity                                        (b) Consensus
+                                       PLADOS, α0 = 4 × 10−2                                  PLADOS, α0 = 4 × 10−2
+                                       PLADOS, α0 = 6 × 10−2                                  PLADOS, α0 = 6 × 10−2
+                   10−1                PLADOS, α0 = 8 × 10−2              10−1                PLADOS, α0 = 8 × 10−2
+
+
+
+
+      ‖grad f(X̄k)‖F
+                                       DRSGD, α0 = 4 × 10−2                                   DRSGD, α0 = 4 × 10−2
+
+
+
+
+                                                               ‖Xk − X̄ k‖F
+                                       DRSGD, α0 = 6 × 10−2                                   DRSGD, α0 = 6 × 10−2
+                   10−2                DRSGD, α0 = 8 × 10−2                                   DRSGD, α0 = 8 × 10−2
+                                                                          10−2
+
+                   10−3
+                                                                          10−3
+
+                   10−4
+                                                                          10−4
+                          0        5              10                             0        5             10
+                              Wall-clock time (s)                                    Wall-clock time (s)
+
+
+Figure 6: Stochastic matrix completion: P LADOS and DRSGD at 3 matched diminishing stepsizes.
+Curves show medians over 3 runs.
+
+
+
+
+                                                               30
+D.3                                A DDITIONAL SCALABILITY RESULTS
+
+Each task uses the same global dataset and initialization across node counts within a trial. MNIST
+is divided by 255 without centering or whitening, and equal shards follow a random permutation.
+PCA runs complete 300 epochs with batch size 1, giving the same total budget of 18 million sample
+evaluations across node counts. LRMC runs complete 800 epochs with batch size 12, giving 9.6
+million sample evaluations and Kn = 800 · 12000/(12n) updates per node. The observation mask is
+also fixed across node counts.
+PCA stepsizes were fixed before testing. For LRMC, the coefficients (0.2, 0.3, 0.4) were chosen after
+an initial comparison with coefficient 0.2 at all node counts, so the actual step approximately doubles
+when the node count doubles. The 8-node runs are reused, while the 16- and 32-node runs were
+performed in a later session on the same server.
+For repetition s, let tn,s (k) denote the recorded cumulative algorithm time and let Kn,s be the saved
+iteration indices. For PCA, we define the first recorded time to the common accuracy threshold by
+                        Tn,s := min tn,s (k) : k ∈ Kn,s , ds (X̄k , X ⋆ ) ≤ 0.01 .
+                                     
+
+For LRMC, the criterion is ∥ grad f (X̄k )∥F ≤ 10−3 . All runs reach the corresponding threshold.
+The ratio T8,s /Tn,s is computed within each trial before taking the median and interquartile range
+(IQR). There is no interpolation of hitting times; diagnostics are recorded every epoch for PCA
+and approximately every 5 epochs for LRMC. Figure 7 shows nearly linear practical scaling for
+MNIST PCA and LRMC, and substantial acceleration with greater variability for synthetic PCA. The
+comparisons use the stated stepsize configurations.
+
+                                                 (a) Synthetic PCA                                                              (b) MNIST PCA                                                                    (c) LRMC
+                                       PLADOS median (IQR)                                                          PLADOS median (IQR)                                                          PLADOS median (IQR)
+
+                             4.0                                                                          4.0                                                                          4.0
+
+
+                             3.5                                                                          3.5                                                                          3.5
+
+
+
+
+Paired speedup T8, s/Tn, s                                                   Paired speedup T8, s/Tn, s                                                   Paired speedup T8, s/Tn, s
+                                                                                                                                                  3.26×
+                                                                     2.82×
+                                                                                                                                                                                                                               2.88×
+                             3.0                                                                          3.0                                                                          3.0
+
+
+                             2.5                                                                          2.5                                                                          2.5
+
+
+                             2.0                                                                          2.0                                                                          2.0
+
+                                                1.37×                                                                        1.62×                                                                        1.58×
+
+                             1.5                                                                          1.5                                                                          1.5
+
+
+                             1.0                                                                          1.0                                                                          1.0
+
+                                   8              16                  32                                        8              16                  32                                        8              16                  32
+                                                Number of nodes, n                                                           Number of nodes, n                                                           Number of nodes, n
+
+
+
+
+Figure 7: Paired time-to-accuracy speedup relative to 8 nodes, at ds ≤ 0.01 for PCA and
+∥ grad f (X̄k )∥F ≤ 10−3 for LRMC. Faint lines show individual runs; thick lines and numeric
+labels show medians, and error bars show IQR.
+
+
+D.4                                MNIST PCA WITH HETEROGENEOUS PARTITIONS
+
+We adapt the label-partitioned fraction of Hsieh et al. (2020) to MNIST PCA. A fixed balanced pool
+contains 50000 training images, 5000 per digit. Images are vectorized in Rp with p = 784 and
+divided by 255 without centering; we set r = 5. This pool and its global empirical reference subspace
+are fixed across partitions, keeping the global optimization problem unchanged.
+Images are randomly ordered within each digit, concatenated in label order, and split into 8 blocks of
+6250. Each block is shuffled once. At level ρ, node i retains its first ⌊6250ρ⌋ images; the remaining
+images are pooled, randomly permuted, and redistributed equally. Thus every node always has 6250
+images and the global pool is preserved. We use ρ ∈ {0, 0.2, 0.4, 0.6, 0.8, 1}: ρ = 0 gives random
+assignment and ρ = 1 gives label-sorted blocks, with labels potentially shared across nodes. The
+retained fraction ρ is a partition parameter, not the theoretical bound ξ; even a random finite partition
+can have nonzero gradient heterogeneity.
+Each node caches Ci = A⊤   i Ai /6250 in double precision and uses the exact empirical gradient
+−Ci Xi,k , so σ = 0. The graph is an 8-node ring with Metropolis weights, γ = 1/3, and the same
+
+
+                                                                                                                                    31
+actual stepsize α = 7 × 10−4 for every ρ. This value was chosen in exploratory runs before the
+15000-update comparison. Within each trial, all nodes and partition levels share the same Gaussian
+polar initialization. All 8 nodes are simulated in 1 process.
+Each epoch consists of 1 full-gradient update. All 18 runs complete 15000 epochs, with diagnostics
+recorded at every update. Figure 4 uses pointwise medians without interpolation and the same
+4000–10000 window for all curves and both metrics. Larger data heterogeneity generally yields larger
+late-run gradient norms and subspace distances. The full runs exhibit nonzero plateaus, consistent
+with the fixed-step residual in equation (107): for σ = 0,
+                           1 X                      2    C0 E0
+                                   E grad f (X̄k ) F ≤         + C2 nα2 ξ 2 .
+                          K                              αK
+                            k<K
+
+This bound concerns average squared stationarity. The observed plateaus illustrate convergence to a
+neighborhood at the fixed stepsize.
+
+
+
+
+                                                32
+

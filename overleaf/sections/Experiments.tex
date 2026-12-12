@@ -1,22 +1,8 @@
 \section{Numerical Experiments}
 \label{sec:experiments}
-\setcounter{topnumber}{2}\setcounter{totalnumber}{2}
+\setcounter{topnumber}{2}\setcounter{totalnumber}{3}\renewcommand{\topfraction}{0.9}\renewcommand{\textfraction}{0.07}\renewcommand{\floatpagefraction}{0.8}
 
-We compare Fast LRALM in Algorithm~\ref{alg:b2-prime} on nonconvex composite optimization with three single-loop baselines, namely Smoothed GDA~\cite{zhang2020smoothed} and Perturbed Smoothed GDA~\cite{li2026smoothing} from \(\calC_\theta\) and the projected extragradient method MC-EGM~\cite{zhang2026matching}, together with the multi-loop inexact augmented Lagrangian method iALM (Sahin et~al.)~\cite{sahin2019inexact} with the inner solver of~\cite{luSingleLoopGradientDescent2022}.
-
-\begin{figure}[t]
-\centering
-\includegraphics[width=\textwidth]{figures/stationarity.pdf}
-\caption{Comparison of stationarity residual versus oracle calls on Problem~\eqref{eq:exp-illcond} for \(\sigma_{\min}=10^{-2},10^{-3},10^{-4}\). The dashed line marks \(\epsilon=10^{-5}\).}
-\label{fig:exp-stat}
-\end{figure}
-
-\begin{figure}[t]
-\centering
-\includegraphics[width=\textwidth]{figures/feasibility.pdf}
-\caption{Comparison of feasibility residual versus oracle calls on Problem~\eqref{eq:exp-illcond} for \(\sigma_{\min}=10^{-2},10^{-3},10^{-4}\). The dashed line marks \(\epsilon=10^{-5}\).}
-\label{fig:exp-feas}
-\end{figure}
+We compare Fast LRALM in Algorithm~\ref{alg:b2-prime} on a nonconvex composite problem with three single-loop baselines, namely Smoothed GDA~\cite{zhang2020smoothed} and Perturbed Smoothed GDA~\cite{li2026smoothing} from \(\calC_\theta\) and the projected extragradient method MC-EGM~\cite{zhang2026matching}, together with the multi-loop inexact augmented Lagrangian method iALM (Sahin et~al.)~\cite{sahin2019inexact} with the inner solver of~\cite{luSingleLoopGradientDescent2022}.
 
 \subsection{Experimental setup}
 \label{subsec:exp-illcond}
@@ -28,18 +14,80 @@ We consider the nonconvex composite problem
   +\|\bB\bx-\bc\|_1,
   \label{eq:exp-illcond}
 \end{equation}
-which takes the form of Problem~\eqref{prob:main} with \(\calA(\bx)=\bB\bx-\bc\) and \(h=\|\cdot\|_1\). \blue{Specifically, \eqref{eq:exp-illcond} is a denoising variant of the Cauchy-loss model in Section~\ref{sec:introduction}, with the singular values of \(\bB\) chosen to vary the level of ill-conditioning.} We set \(n=50\), \(m=20\), and \(\bB=\bU\operatorname{diag}(\bsigma)\bV^\top\in\RR^{m\times n}\), where \(\bU\in\RR^{m\times m}\) is an orthogonal matrix, \(\bV\in\RR^{n\times m}\) has orthonormal columns, and the entries of \(\bsigma\in\RR^m\) are logarithmically spaced from \(1\) down to \(\sigma_{\min}\in\{10^{-2},10^{-3},10^{-4}\}\). \blue{Since \(\bB\) has full row rank, \(\sigma_{\min}\) equals the smallest singular value of the Jacobian \(J_{\calA}(\bx)=\bB\); smaller values thus weaken the Jacobian regularity of \(\calA\) and increase ill-conditioning.} The vectors \(\bc\) and \(\bd\) are constructed from a prescribed pair \((\bx^\star,\bq^\star)\) satisfying the KKT conditions of~\eqref{eq:exp-illcond} with \(\|\bq^\star\|_\infty<1\).
+which takes the form of Problem~\eqref{prob:main} with \(\calA(\bx)=\bB\bx-\bc\) and \(h=\|\cdot\|_1\). Specifically, \eqref{eq:exp-illcond} is a denoising variant of the Cauchy-loss model in Section~\ref{sec:introduction}. We set \(n=50\), \(m=20\), and \(\bB=\bU\operatorname{diag}(\bsigma)\bV^\top\in\RR^{m\times n}\), where \(\bU\in\RR^{m\times m}\) is an orthogonal matrix, \(\bV\in\RR^{n\times m}\) has orthonormal columns, and the entries of \(\bsigma\in\RR^m\) are logarithmically spaced from \(1\) down to \(\sigma_{\min}\in\{10^{-2},10^{-3},10^{-4}\}\). Since \(\bB\) has full row rank, \(\sigma_{\min}\) equals the smallest singular value of the Jacobian \(J_{\calA}(\bx)=\bB\); smaller values thus weaken the Jacobian regularity of \(\calA\) and increase ill-conditioning. The vectors \(\bc\) and \(\bd\) are constructed from a prescribed pair \((\bx^\star,\bq^\star)\) satisfying the KKT conditions of~\eqref{eq:exp-illcond} with \(\|\bq^\star\|_\infty<1\).
 
-Fast LRALM, Smoothed GDA, Perturbed Smoothed GDA, and iALM solve~\eqref{eq:exp-illcond} via the reduced augmented Lagrangian, whereas MC-EGM is applied to the equivalent smooth minimax formulation \(\min_{\bx\in\RR^n}\max_{\blmbd\in[-1,1]^m}\{f(\bx)+\langle\blmbd,\bB\bx-\bc\rangle\}\). For each instance, we set \(\epsilon=10^{-5}\) and run all five methods under a common budget of \(15{,}000\) calls to the first-order oracle \(\mathcal{O}_{f,\calA}\) in Definition~\ref{def:oracle-model}. After initialization, Fast LRALM, Smoothed GDA, and Perturbed Smoothed GDA use one call per iteration, MC-EGM uses two, and the count for iALM includes all inner-loop calls. Hyperparameters for each method, including the center stepsize \(\alpha\) for both GDA methods and the moving-center parameterization of MC-EGM, are tuned independently by grid search for each instance and metric. In Figures~\ref{fig:exp-stat}, \ref{fig:exp-feas}, and~\ref{fig:exp-obj}, each curve plots the latest recorded value averaged over five independent runs, and shaded bands indicate the minimum-to-maximum range.
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\textwidth]{figures/stationarity.pdf}
+\caption{Stationarity residual on Problem~\eqref{eq:exp-illcond}. The dashed line marks \(\epsilon=10^{-5}\).}
+\label{fig:exp-stat}
+\end{figure}
+
+All five methods run with \(\epsilon=10^{-5}\) under a shared budget of \(15{,}000\) calls to \(\mathcal{O}_{f,\calA}\), using one per iteration for Fast LRALM, Smoothed GDA, and Perturbed Smoothed GDA, two for MC-EGM, and all inner-loop calls for iALM. The first four methods solve~\eqref{eq:exp-illcond} via the reduced augmented Lagrangian \(\calD_\rho\); MC-EGM uses the equivalent smooth minimax formulation \(\min_{\bx\in\RR^n}\max_{\blmbd\in[-1,1]^m}\{f(\bx)+\langle\blmbd,\bB\bx-\bc\rangle\}\). Each curve in Figures~\ref{fig:exp-stat}--\ref{fig:exp-obj} plots the latest value averaged over five initial points, with shaded bands showing the min-to-max range.
+
+\begin{figure}[!t]
+\centering 
+\includegraphics[width=\textwidth]{figures/feasibility.pdf}
+\caption{Feasibility residual on Problem~\eqref{eq:exp-illcond}. The dashed line marks \(\epsilon=10^{-5}\).}
+\label{fig:exp-feas}
+\end{figure}
+
+\paragraph{Parameter selection.}
+We tune hyperparameters for each method, instance, and metric by grid
+search on the first initial point, selecting the configuration with
+finite iterates and final objective at or below the initial value that
+attains the smallest final metric value. Fast LRALM, Smoothed GDA, and
+Perturbed Smoothed GDA share the grids \(\rho\in\{0.03,0.1,0.3,1\}\),
+\(\gamma=c/L_{\calD,\bx}\) with \(\eta=\gamma\) and
+\(c\in\{0.5,1,2,4\}\), \(\tau=t\rho\) with
+\(t\in\{1/16,1/8,1/4,1/2\}\), and \(\alpha\in\{1/6,0.3,0.5,0.8\}\).
+Smoothed GDA sets \(s=1\); Fast LRALM and Perturbed Smoothed GDA set
+\(s=c_sL_h/\epsilon\) with \(c_s\in\{0.3,1,3,24\}\); Fast LRALM
+additionally searches
+\(\omega\in\{0.9,0.95,0.98,(\sqrt{\kappa}-1)/(\sqrt{\kappa}+1)\}\).
+For the remaining baselines, iALM
+follows~\cite{sahin2019inexact} with initial penalty \(1\), dual scale
+\(10\), and four-point grids for its penalty growth factor and inner
+stepsize, while MC-EGM~\cite{zhang2026matching} searches four-point
+grids for its extragradient and center stepsizes.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\textwidth]{figures/objective.pdf}
+\caption{Objective value on Problem~\eqref{eq:exp-illcond}. Insets zoom in on \(2{,}500\) to \(15{,}000\) oracle calls.}
+\label{fig:exp-obj}
+\end{figure}
 
 \subsection{Numerical results}
 \label{subsec:exp-results}
 
-\begin{figure}[t]
+Figures~\ref{fig:exp-stat} and~\ref{fig:exp-feas} show the two components of \(\mathcal R_{\mathrm{KKT}}\) in~\eqref{eq:kkt-residual}. In Figure~\ref{fig:exp-stat}, Fast LRALM and both GDA methods drive the stationarity residual below \(\epsilon\) on all three instances, with Fast LRALM reaching several orders of magnitude lower. In Figure~\ref{fig:exp-feas}, only Fast LRALM brings the feasibility residual below \(\epsilon\) on every instance; both GDA methods plateau near \(\epsilon\), and iALM and MC-EGM remain above it. Smoothed GDA and Perturbed Smoothed GDA trace nearly identical curves throughout. In Figure~\ref{fig:exp-obj}, all methods except MC-EGM reach similar final objective values. Compared with the unaccelerated baselines, dual Nesterov extrapolation primarily accelerates feasibility reduction while preserving objective progress. This benefit persists across all three conditioning levels within a comparable oracle budget.
+
+\begin{figure}[!t]
 \centering
-\includegraphics[width=\textwidth]{figures/objective.pdf}
-\caption{Comparison of objective value versus oracle calls on Problem~\eqref{eq:exp-illcond} for \(\sigma_{\min}=10^{-2},10^{-3},10^{-4}\). Insets zoom in on \(2{,}500\) to \(15{,}000\) oracle calls.}
-\label{fig:exp-obj}
+\includegraphics[width=0.8\textwidth]{figures/ablation_algos.pdf}
+\caption{Algorithm comparison on Problem~\eqref{eq:exp-illcond} under constant \(\rho\) with \(s=\Theta(\epsilon^{-1})\) for LRALM and Fast LRALM. The dashed line marks \(\epsilon=10^{-5}\).}
+\label{fig:ablation-algos}
+\end{figure} 
+
+\subsection{Ablation study}
+\label{subsec:ablation}
+
+To isolate the roles of \(\rho\), \(s\), and Nesterov dual extrapolation, we compare linearized ALM (\(\alpha=\beta=1\), \(s=\tau=\rho\)), LRALM (\(\beta=0\)), and Fast LRALM on~\eqref{eq:exp-illcond} for \(\sigma_{\min}\in\{10^{-3},10^{-4}\}\) under the same oracle budget. For linearized ALM we test constant \(\rho\) and \(\rho=\Theta(\epsilon^{-1})\); for LRALM and Fast LRALM we test three \((\rho,s)\) configurations, namely constant \(\rho\) with \(s=\Theta(\epsilon^{-1})\), constant \((\rho,s)\), and \(\rho,s=\Theta(\epsilon^{-1})\). Parameters are tuned by grid search.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=0.8\textwidth]{figures/ablation_params_1e-03.pdf}
+\caption{Parameter ablation within each algorithm on Problem~\eqref{eq:exp-illcond} with \(\sigma_{\min}=10^{-3}\). The dashed line marks \(\epsilon=10^{-5}\).}
+\label{fig:ablation-params-1e3}
 \end{figure}
 
-Figures~\ref{fig:exp-stat} and~\ref{fig:exp-feas} show the two components of \(\mathcal R_{\mathrm{KKT}}\) in~\eqref{eq:kkt-residual}. In Figure~\ref{fig:exp-stat}, Fast LRALM and both GDA methods reach final stationarity residuals below \(\epsilon\) across all three instances, while Fast LRALM drives the residual several orders of magnitude lower, reaching \blue{\(10^{-16}\) to \(10^{-11}\)} compared with \(10^{-8}\) to \(10^{-7}\) for the two GDA methods. In Figure~\ref{fig:exp-feas}, only Fast LRALM reaches final feasibility residuals below \(\epsilon\) on every instance, finishing \blue{around \(10^{-7}\) to \(10^{-6}\)}. Across both plots, Smoothed GDA and Perturbed Smoothed GDA trace nearly identical curves and remain \blue{near \(10^{-5}\)} in feasibility. Meanwhile, iALM exhibits spikes at outer updates and stays \blue{around \(10^{-4}\)} in both residuals, whereas MC-EGM ends \blue{around \(10^{-1}\)} in stationarity and \(10^{-2}\) in feasibility. \blue{In Figure~\ref{fig:exp-obj}, the insets show that Fast LRALM, both GDA methods, and iALM reach similar final objective values; Fast LRALM attains marginally lower values, while MC-EGM ends at higher values. Overall, under the same first-order oracle budget, Fast LRALM achieves smaller KKT residuals across all three levels of ill-conditioning, driven primarily by faster feasibility reduction, while attaining final objective values comparable to those of both GDA methods and iALM.}
+Figure~\ref{fig:ablation-algos} compares the three algorithms under constant \(\rho\), using dual regularization \(s=\Theta(\epsilon^{-1})\) for LRALM and Fast LRALM. While unaccelerated LRALM and constant-\(\rho\) linearized ALM require similar numbers of oracle calls to reach \(\epsilon\), Fast LRALM reaches \(\epsilon\) first on both instances and attains the lowest final stationarity; in the more ill-conditioned case \(\sigma_{\min}=10^{-4}\), linearized ALM reaches a lower final feasibility residual after crossing \(\epsilon\). Figures~\ref{fig:ablation-params-1e3} and~\ref{fig:ablation-params-1e4} isolate the roles of \(\rho\) and \(s\) within each algorithm. In these panels, scaling \(\rho\) as \(\Theta(\epsilon^{-1})\) stalls all three methods by shrinking the primal stepsize, whereas holding \(s\) constant leaves LRALM and Fast LRALM limited by the dual regularization bias \(\|\blmbd\|/s\), which floors the feasibility residual. These ablations show that keeping \(\rho\) constant preserves the primal stepsize, scaling \(s=\Theta(\epsilon^{-1})\) eliminates the feasibility bias, and dual Nesterov extrapolation supplies the speedup over unaccelerated methods.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=0.8\textwidth]{figures/ablation_params_1e-04.pdf}
+\caption{Parameter ablation within each algorithm on Problem~\eqref{eq:exp-illcond} with \(\sigma_{\min}=10^{-4}\). The dashed line marks \(\epsilon=10^{-5}\).}
+\label{fig:ablation-params-1e4}
+\end{figure}
+\FloatBarrier

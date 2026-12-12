@@ -1,25 +1,25 @@
 \section{Tight Complexity of the LRALM Family}
 \label{sec:algorithm-framework}
 
-In this section, we resolve \hyperlink{Q1}{\textbf{(Q1)}} by establishing tight
+In this section, we address \hyperlink{Q1}{\textbf{(Q1)}} by establishing tight
 iteration-complexity bounds for single-loop linearized ALMs on
 Problem~\eqref{prob:main}. Taking alternating GDA steps on \(\mathcal P_s\)
 in~\eqref{eq:potential} together with moving primal and dual centers gives the
-LRALM \blue{method in Algorithm~\ref{alg:lralm}}.
+LRALM method in Algorithm~\ref{alg:lralm}.
 
 \begin{definition}
 \label{def:splalm}
-\blue{The method \(\mathrm{LRALM}_{\theta,\alpha,\beta}\) is defined by
-Algorithm~\ref{alg:lralm} with output}
+The method \(\mathrm{LRALM}_{\theta,\alpha,\beta}\) is defined by
+Algorithm~\ref{alg:lralm} with output
 \((\bx^{k+1},\by^{k+1},\bq^k)
 :=(\bx^{k+1},\by(\bx^{k+1},\blmbd^k),\bq(\bx^{k+1},\blmbd^k))\), where
 \(\by(\cdot,\cdot)\) and \(\bq(\cdot,\cdot)\) are defined
 in~\eqref{eq:prox-multiplier}.
 \end{definition}
 
-\blue{The LRALM family \(\calC_\theta\), formally defined in
+The LRALM family \(\calC_\theta\), formally defined in
 Definition~\ref{def:complexity-measure}, collects all such methods over
-\((\alpha,\beta)\in[0,1]^2\).}
+\((\alpha,\beta)\in[0,1]^2\).
 
 \begin{algorithm}[t]
     \caption{\(\mathrm{LRALM}_{\theta,\alpha,\beta}\), a member of \(\calC_\theta\)}
@@ -31,8 +31,8 @@ Definition~\ref{def:complexity-measure}, collects all such methods over
         center stepsizes \((\alpha,\beta)\in[0,1]^2\); iteration limit \(K\).
         \STATE \textbf{Initialize:} \((\bx^0,\blmbd^0,\bz^0,\bmu^0)\in\RR^n\times\RR^m\times\RR^n\times\RR^m\).
         \FOR{\(k=0,1,\ldots,K-1\)}
-            \STATE \blue{\(\bx^{k+1}=\bx^k-\eta\Bigl(\nabla_{\bx}\calL_\rho\bigl(\bx^k,\by(\bx^k,\blmbd^k),\blmbd^k\bigr)+\tfrac{1}{\gamma}(\bx^k-\bz^k)\Bigr)\).}
-            \STATE \blue{\(\blmbd^{k+1}=\blmbd^k+\tau\Bigl(\calA(\bx^{k+1})-\by(\bx^{k+1},\blmbd^k)-\tfrac{1}{s}(\blmbd^k-\bmu^k)\Bigr)\).}
+            \STATE \(\bx^{k+1}=\bx^k-\eta\Bigl(\nabla_{\bx}\calL_\rho\bigl(\bx^k,\by(\bx^k,\blmbd^k),\blmbd^k\bigr)+\tfrac{1}{\gamma}(\bx^k-\bz^k)\Bigr)\).
+            \STATE \(\blmbd^{k+1}=\blmbd^k+\tau\Bigl(\calA(\bx^{k+1})-\by(\bx^{k+1},\blmbd^k)-\tfrac{1}{s}(\blmbd^k-\bmu^k)\Bigr)\).
             \STATE \(\bz^{k+1}=\bz^k+\alpha(\bx^{k+1}-\bz^k)\).
             \STATE \(\bmu^{k+1}=\bmu^k+\beta(\blmbd^{k+1}-\bmu^k)\).
         \ENDFOR
@@ -65,7 +65,7 @@ On the other hand, since \(L_{\calD,\bx}\) grows linearly with \(\rho\),
 a large \(\rho\) increases the primal smoothness modulus in
 Proposition~\ref{prop:curvature-smoothness}(a) and restricts the primal stepsize
 \(\eta\). The next lemma shows that,
-\blue{without increasing} \(\rho\), maximizing over \(\blmbd\) with the dual regularizer
+without increasing \(\rho\), maximizing over \(\blmbd\) with the dual regularizer
 raises the effective penalty from \(\rho\) to \(\rho+s\). The identity
 follows from~\eqref{eq:dual-smoothing}, since the infimal convolution of
 \(\|\cdot\|^2/(2\rho)\) and \(\|\cdot\|^2/(2s)\) is
@@ -118,14 +118,16 @@ Proposition~\ref{prop:curvature-smoothness}(a). Increasing \(s\) therefore
 strengthens the effective penalty without shrinking the primal stepsize
 \(\eta\).
 
-\blue{Whether the dual regularizer is active depends on the dual center
-stepsize \(\beta\). At \(\beta=1\), the regularization term vanishes for
-\(k\ge1\) and the effective penalty reverts to \(\rho\), while at \(\beta=0\)
-with \(\bmu^0=\zero\) it matches the full \(\rho+s\) of
-Lemma~\ref{lem:effective-penalty}. Collecting all center-stepsize pairs
-\((\alpha,\beta)\in[0,1]^2\) defines the LRALM family;
-Figure~\ref{fig:lralm-family} and Definition~\ref{def:complexity-measure}
-make this precise.}
+In Algorithm~\ref{alg:lralm}, however, the dual center \(\bmu^k\) tracks
+\(\blmbd^k\) with stepsize \(\beta\), which determines whether this effective
+penalty persists across iterations. At \(\beta=1\), we have
+\(\bmu^k=\blmbd^k\) for all \(k\ge1\), so the dual regularizer vanishes and the
+effective penalty reverts to \(\rho\), whereas at \(\beta=0\) with
+\(\bmu^0=\zero\) the dual center stays fixed at \(\zero\) and retains the full
+\(\rho+s\) of Lemma~\ref{lem:effective-penalty}. Varying the constant center
+stepsizes \((\alpha,\beta)\in[0,1]^2\) yields the LRALM family \(\calC_\theta\),
+formalized in Definition~\ref{def:complexity-measure} and illustrated in
+Figure~\ref{fig:lralm-family}.
 
 \begin{figure}[t]
 \centering
@@ -267,10 +269,10 @@ where the constant in \(\Omega(\cdot)\) is independent of \((\rho,s)\).
 The matching upper bound is attained by Smoothed GDA~\cite{zhang2020smoothed}, 
 the member of \(\calC_\theta\) with \(\beta=1\). Since
 \(\bmu^k=\blmbd^k\) for all \(k\ge1\) at \(\beta=1\), the LRALM updates
-from \(k=1\) on coincide with Smoothed GDA and no longer involve \(s\)\blue{;
+from \(k=1\) on coincide with Smoothed GDA and no longer involve \(s\);
 the multipliers also remain in the ball of radius \(L_h\), so the projection
-onto the compact dual domain in~\cite{li2026smoothing} is inactive.
-Consequently,} the bound follows
+onto the compact dual domain is inactive.
+Consequently, the bound follows
 from~\cite{li2026smoothing} with \(\alpha=c\,\epsilon^2\); the
 full proof is given in \supploc{app:upper-beta1}.
 
@@ -296,17 +298,19 @@ yields \(T_\epsilon(\calC_\theta,\mathcal I(\mathbf C,\Delta))=\Theta(\epsilon^{
 whenever \(\rho+s\le c_1/\epsilon\). Since \(c_1\) and \(c_2\) are
 independent of \((\rho,s)\), improving on \(\Theta(\epsilon^{-4})\) over
 \(\mathcal I(\mathbf C,\Delta)\) requires \(\rho+s>c_1/\epsilon\) for
-all sufficiently small \(\epsilon\)\blue{, which answers the first part
-of~\hyperlink{Q1}{\textbf{(Q1)}}}. Specifically, \blue{with a constant penalty
+all sufficiently small \(\epsilon\), which answers the first part
+of~\hyperlink{Q1}{\textbf{(Q1)}}. Specifically, with a constant penalty
 \(\rho\) and a dual regularization parameter \(s\) that does not grow as
 \(\epsilon\to0\), we have \(\rho+s\le c_1/\epsilon\) for all sufficiently small
 \(\epsilon\), so \(\calC_\theta\) cannot improve on \(\Theta(\epsilon^{-4})\)
-and hence does not attain \(\mathcal O(\epsilon^{-3})\)}.
+and hence does not attain \(\mathcal O(\epsilon^{-3})\).
 
 \subsubsection{Tight bounds for \texorpdfstring{\(s=c_s/\epsilon\)}{s = cs/epsilon}}
 
-To reach the regime \(\rho+s>c_1/\epsilon\) with \blue{a constant} \(\rho>0\), we
-scale \(s=c_s/\epsilon\). At this scale, \(\calC_{\theta(\epsilon)}\)
+To reach the regime \(\rho+s>c_1/\epsilon\) with a constant \(\rho>0\), we
+scale \(s=c_s/\epsilon\), transferring the \(\epsilon^{-1}\) growth to the
+dual regularizer while preserving the primal stepsize. At this scale,
+\(\calC_{\theta(\epsilon)}\)
 attains \(\epsilon^{-3}\), and no center-stepsize pair
 \((\alpha,\beta)\in[0,1]^2\) improves on it.
 
@@ -357,44 +361,52 @@ Proposition~\ref{prop:upper-beta0} yields the tight family complexity
 =\Theta(\epsilon^{-3})\) for every sufficiently large \(c_s\).
 
 Taken together, the two regimes answer~\hyperlink{Q1}{\textbf{(Q1)}}.
-\blue{With a constant penalty, growing \(s\) as \(c_s/\epsilon\) with a
+With a constant penalty, growing \(s\) as \(c_s/\epsilon\) with a
 sufficiently large \(c_s\) reduces the family complexity from
-\(\Theta(\epsilon^{-4})\) to \(\Theta(\epsilon^{-3})\).} Within
-\(\calC_{\theta(\epsilon)}\), however, \blue{growing \(s\) alone does not improve
+\(\Theta(\epsilon^{-4})\) to \(\Theta(\epsilon^{-3})\), while keeping the dual
+stepsize \(\tau\) independent of \(\epsilon\) as well. Some
+\(\epsilon\)-dependent growth in \(s\) is necessary, since accuracy-independent
+\((\rho,s)\) yield only \(\Theta(\epsilon^{-4})\) by
+Theorem~\ref{thm:lower-bound}. Within
+\(\calC_{\theta(\epsilon)}\), however, growing \(s\) alone does not improve
 on \(\epsilon^{-3}\), since Theorem~\ref{thm:lower-bound-fixed-rho}
-holds for every \(c_s>0\) and every \((\alpha,\beta)\in[0,1]^2\). The}
+holds for every \(c_s>0\) and every \((\alpha,\beta)\in[0,1]^2\). The
 limitation comes from the primal center stepsize \(\alpha\), that is, from how
 the primal center moves, independently of the dual center. This motivates
 the accelerated method in Section~\ref{sec:acceleration}.
 
-\begin{remark}
+\begin{remark}\label{rem:lralm-positioning}
 \begin{enumerate}[label=(\roman*)]
 \item Recent lower bounds establish the optimal first-order complexity for
 general smooth NC-C minimax problems~\cite{pan2026optimal,zhang2026matching}
 and certify the tightness of individual single-loop methods under prescribed
 stepsize
-conditions~\blue{\cite{mahdavinia2022tight,li2026smoothing}}.
+conditions~\cite{mahdavinia2022tight,li2026smoothing}.
 Complementing these results, Theorems~\ref{thm:lower-bound}
 and~\ref{thm:lower-bound-fixed-rho} establish lower bounds on the structured
 minimax problems \(\min_{\bx}\max_{\blmbd}\calD_\rho(\bx,\blmbd)\)
 generated by \(\mathcal I(\mathbf C,\Delta)\) across every constant
 center-stepsize pair \((\alpha,\beta)\in[0,1]^2\). Specifically, because
-\blue{each such instance is a smooth NC-C minimax problem}, these bounds transfer
+each such instance is a smooth NC-C minimax problem, these bounds transfer
 directly to the corresponding single-loop methods on
-general smooth NC-C problems. \blue{In particular, Smoothed GDA and
-Perturbed Smoothed GDA achieve the best worst-case orders within
-\(\calC_\theta\) in their respective regimes.}
+general smooth NC-C problems. In particular, Smoothed GDA and
+Perturbed Smoothed GDA attain the tight worst-case orders within
+\(\calC_\theta\) in their respective regimes.
 \item In nonconvex constrained optimization, existing single-loop ALM analyses
 typically establish complexity guarantees through growing
-penalties~\cite{luSingleLoopGradientDescent2022,sun2024dual_descent_alm_admm,elbourkhissi2025perturbed}\blue{,
+penalties~\cite{luSingleLoopGradientDescent2022,sun2024dual_descent_alm_admm,elbourkhissi2025perturbed},
 while constant-penalty methods rely on uniform linear independence
 constraint qualification~\cite{liu2026fixed} or exact prox-linear
-subproblems~\cite{zhu2026nonconvex}}.
+subproblems~\cite{zhu2026nonconvex}.
 Alongside these developments, combining Theorems~\ref{thm:lower-bound}
 and~\ref{thm:lower-bound-fixed-rho} with Propositions~\ref{prop:upper-beta1}
 and~\ref{prop:upper-beta0} establishes tight worst-case complexity bounds for
-the \blue{constant-penalty} LRALM family \(\calC_\theta\) \blue{on
-Problem~\eqref{prob:main}}.
+the constant-penalty LRALM family \(\calC_\theta\) on
+Problem~\eqref{prob:main}.
+While the open question of~\cite{Alacaoglu24a} targets deterministic
+nonlinearly constrained problems, these bounds show that the family attains
+\(\Theta(\epsilon^{-3})\) in this composite setting with a constant penalty and
+\(\epsilon\)-dependent dual regularization.
 \end{enumerate}
 \end{remark}
 
@@ -407,7 +419,7 @@ Throughout this subsection, we write
 \(R_k:=\mathcal R_{\mathrm{KKT}}(\bx^{k+1},\by^{k+1},\bq^k)\) and assume
 \(L_f,G_f,G_{\calA},L_h\ge1\).
 
-\textit{Step~1.} \blue{Following~\cite{mahdavinia2022tight}, we}
+\textit{Step~1.} Following~\cite{mahdavinia2022tight}, we
 partition \([0,1]^2\) by the primal center stepsize
 \(\alpha\), with threshold \(\alpha_\epsilon=\Theta(\epsilon^2)\) for
 \(\rho+s\le c_1/\epsilon\) and \(B\epsilon\) for \(s=c_s/\epsilon\). Below
@@ -415,10 +427,10 @@ either threshold, the plateau Instance~I forces
 \(\Omega(\Delta/(\gamma\alpha\epsilon^2))\) iterations for every \(\beta\).
 
 \textit{Step~2.} Above these thresholds, Instances~II, III, and~IV yield
-\(T_\epsilon=+\infty\). \blue{Since \(\mathcal I(\mathbf C,\Delta)\) requires
+\(T_\epsilon=+\infty\). Since \(\mathcal I(\mathbf C,\Delta)\) requires
 \(f\) to be globally Lipschitz, these instances keep the iterates bounded and
 the KKT residual from decaying, whereas the large-stepsize regime
-of~\cite{mahdavinia2022tight} relies on divergence.} Under
+of~\cite{mahdavinia2022tight} relies on divergence. Under
 \(\rho+s\le c_1/\epsilon\), the rotating
 Instance~II covers \(\beta\in(0,1]\) and the Huber Instance~III sustains a dual
 feasibility bias at \(\beta=0\); under \(s=c_s/\epsilon\), the radial
@@ -469,8 +481,8 @@ for \(\alpha>0\), and \(T_\epsilon(\theta,\alpha,\beta;I,\zero)=+\infty\) for
 \paragraph{II. Rotating instance.}
 For \(\alpha>\alpha_\epsilon\) and \(\beta\in(0,1]\), we build on the
 quadratic coupling of~\cite{li2026smoothing} with a radial
-extension that \blue{induces a non-decaying unit-modulus mode in the LRALM
-recursion, covering every \(\alpha>\alpha_\epsilon\)}; the
+extension that induces a non-decaying unit-modulus mode in the LRALM
+recursion, covering every \(\alpha>\alpha_\epsilon\); the
 explicit instance and proof are given in \ifsupp Example~\ref{ex:rotation} and
 Appendix~\ref{subsec:lb-rotation}\else the supplementary material\fi.
 
@@ -507,9 +519,9 @@ h(y)=
 \]
 \end{example}
 
-\blue{At \(\beta=0\), the dual center remains at zero, so the regularizer pulls
+At \(\beta=0\), the dual center remains at zero, so the regularizer pulls
 \(\lambda^k\) below the multiplier needed for feasibility, sustaining a
-dual bias.} The proof is deferred to \supploc{subsec:lb-huber}.
+dual bias. The proof is deferred to \supploc{subsec:lb-huber}.
 
 \begin{lemma}
 \label{lem:main-huber}
@@ -532,8 +544,8 @@ Lemma~\ref{lem:main-plateau} on Example~\ref{ex:plateau} directly gives the
 lower bound \(\Omega(\Delta\gamma^{-1}\epsilon^{-3})\).
 
 \paragraph{IV. Radial instance.}
-For \(\alpha>B\epsilon\), rescaling the rotating construction of Instance~II and\blue{, as
-in~\cite{li2026smoothing},} initializing on its rotating eigenmode removes the transient term for every
+For \(\alpha>B\epsilon\), rescaling the rotating construction of Instance~II and, as
+in~\cite{li2026smoothing}, initializing on its rotating eigenmode removes the transient term for every
 \(\beta\in[0,1]\), keeping the iterates on a circle with non-decaying KKT
 residuals; the explicit instance and proof are given in
 \ifsupp Example~\ref{ex:radial} and Appendix~\ref{app:radial}\else the

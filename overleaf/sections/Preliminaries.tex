@@ -5,7 +5,7 @@ We collect the problem setup and oracle model for
 Problem~\eqref{prob:main}. We then introduce the regularized augmented
 Lagrangian that underlies our algorithms. Following~\cite{rockafellar1970convex}, for a proper closed convex function
 \(h\colon\RR^m\to\RR\cup\{+\infty\}\), its subdifferential, convex conjugate,
-and proximal mapping are
+proximal mapping, and Moreau envelope are
 \begin{gather*}
     \partial h(\by):=\{\bv:\ h(\bw)\ge h(\by)+\langle\bv,\bw-\by\rangle
     \ \text{for all }\bw\},
@@ -13,8 +13,12 @@ and proximal mapping are
     h^*(\bq):=\sup_{\by\in\RR^m}\{\langle\bq,\by\rangle-h(\by)\},\\
     \prox_{t h}(\bu)
     :=\argmin_{\by\in\RR^m}
-       \Bigl\{h(\by)+\frac{1}{2t}\|\by-\bu\|^2\Bigr\}, 
-    \qquad t>0.
+       \Bigl\{h(\by)+\frac{1}{2t}\|\by-\bu\|^2\Bigr\},
+    \quad
+    M_t^h(\bu)
+    :=\min_{\by\in\RR^m}
+       \Bigl\{h(\by)+\frac{1}{2t}\|\by-\bu\|^2\Bigr\},
+    \quad t>0.
 \end{gather*}
 
 \subsection{Problem setup}
@@ -102,16 +106,18 @@ Each call to either oracle counts as one oracle evaluation.
 \subsection{\texorpdfstring{Regularized augmented Lagrangian for Problem~\eqref{prob:main}}{Regularized augmented Lagrangian for Problem (P)}} 
 \label{subsec:regularized-al}
 For \(\rho>0\), the augmented Lagrangian of Problem~\eqref{prob:main}
-\blue{with multiplier \(\blmbd\in\RR^m\)} is
+with multiplier \(\blmbd\in\RR^m\) is
 \(\calL_\rho(\bx,\by,\blmbd):=f(\bx)+h(\by)+\langle\blmbd,\calA(\bx)-\by\rangle+\frac{\rho}{2}\|\calA(\bx)-\by\|^2\).
-Eliminating \(\by\) yields the reduced augmented
+Eliminating \(\by\) and completing the square yields the reduced augmented
 Lagrangian~\cite{rockafellar1976augmented,dhingra2019proximal},
 \begin{equation}
     \calD_\rho(\bx,\blmbd)
-    :=\min_{\by\in\RR^m}\calL_\rho(\bx,\by,\blmbd),
+    :=\min_{\by\in\RR^m}\calL_\rho(\bx,\by,\blmbd)
+    \mathrel{=}f(\bx)+M_{1/\rho}^h\Bigl(\calA(\bx)+\frac{\blmbd}{\rho}\Bigr)
+    -\frac{1}{2\rho}\|\blmbd\|^2,
     \label{eq:reduced-al}
 \end{equation}
-with unique minimizer and \blue{updated multiplier}
+with unique minimizer and updated multiplier
 \begin{equation}
     \by(\bx,\blmbd):=\prox_{h/\rho}\Bigl(\calA(\bx)+\frac{\blmbd}{\rho}\Bigr),
     \qquad
@@ -166,7 +172,9 @@ By~\eqref{eq:kkt-residual} and~\eqref{eq:reduced-al-gradient},
 so any \(\epsilon\)-GS point
 \((\bx,\blmbd)\)~\cite{pan2026optimal}, where the right-hand
 side is at most \(\epsilon\), directly gives an \(\epsilon\)-KKT point
-\((\bx,\by(\bx,\blmbd),\bq(\bx,\blmbd))\) of Problem~\eqref{prob:main}. 
+\((\bx,\by(\bx,\blmbd),\bq(\bx,\blmbd))\) of
+Problem~\eqref{prob:main}; see also~\cite{li2025nonsmooth} for the
+nonsmooth composite setting.
 
 In this view, linearized ALM replaces exact \(\bx\)-minimization by one
 gradient step and becomes alternating GDA on \(\calD_\rho\),
@@ -194,10 +202,10 @@ regularized augmented Lagrangian for Problem~\eqref{prob:main},
     -\frac{1}{2s}\|\blmbd-\bmu\|^2,
     \label{eq:potential}
 \end{equation}
-where \(\gamma,s>0\) and \((\bz,\bmu)\in\RR^n\times\RR^m\) \blue{are centers.
+where \(\gamma,s>0\) and \((\bz,\bmu)\in\RR^n\times\RR^m\) are centers.
 To stabilize the updates via strong convexity-strong concavity, our single-loop
 algorithms alternate one primal-dual step on \(\mathcal P_s\) with center
-updates for \((\bz,\bmu)\).} Set \(L_{\calD,\bx}:=L_f+L_{\calA}L_h+\rho G_{\calA}^{2}\),
+updates for \((\bz,\bmu)\). Set \(L_{\calD,\bx}:=L_f+L_{\calA}L_h+\rho G_{\calA}^{2}\),
 \(\mu_\gamma:=\gamma^{-1}-L_{\calD,\bx}\),
 \(L_x:=\gamma^{-1}+L_{\calD,\bx}\), and \(L_\lambda:=\rho^{-1}+s^{-1}\).
 The next proposition records the curvature, block-Lipschitz smoothness, and

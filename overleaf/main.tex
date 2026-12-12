@@ -2,13 +2,13 @@
 % Output format switch:  arxiv | mp | siopt
 %   Edit the default below, or compile from the command line with
 %   pdflatex "\def\paperformat{mp}\input{main}"
-% ======================================================================
+%  ======================================================================
 \ifdefined\paperformat\else\def\paperformat{arxiv}\fi
 \newif\ifshowlinenumbers
 % Supplementary switch: \supptrue includes the proofs of Section 3
 % (Appendices on hard instances and upper bounds); \suppfalse omits them and
 % refers to the supplementary material instead.  
-\newif\ifsupp \suppfalse % \supptrue
+\newif\ifsupp \supptrue % \suppfalse
 \newcommand{\supploc}[1]{\ifsupp Appendix~\ref{#1}\else the supplementary material\fi}
 
 \def\fmtARXIV{arxiv}\def\fmtMP{mp}\def\fmtSIOPT{siopt}
@@ -84,8 +84,8 @@
 \makeatother
 
 % ----------------------------- front matter ---------------------------
-\newcommand{\papertitle}{\blue{Dual-}Accelerated Linearized Augmented Lagrangian
-Method with a \blue{Constant} Penalty for Nonconvex Composite Optimization}
+\newcommand{\papertitle}{Dual-Accelerated Linearized Augmented Lagrangian
+Method with a Constant Penalty for Nonconvex Composite Optimization}
 % \newcommand{\papertitle}{Constant-Penalty Linearized Augmented Lagrangian
 % Methods for Nonconvex Composite Optimization: Tight Complexity and Dual Acceleration}
 \newcommand{\paperkeywords}{nonconvex composite optimization, augmented

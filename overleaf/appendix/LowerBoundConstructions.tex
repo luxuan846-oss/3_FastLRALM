@@ -92,7 +92,7 @@ R_k=\max\bigl\{\|\nabla_{\bx}\Psi_\rho(\bx^{k+1},\blmbd^k)\|,\;
 
 \begin{proof}
 Apply Proposition~\ref{prop:reduction} at \((\bx^k,\blmbd^k)\) in the
-\(\bx\)-update of \blue{Algorithm~\ref{alg:lralm}}, and at \((\bx^{k+1},\blmbd^k)\) in
+\(\bx\)-update of Algorithm~\ref{alg:lralm}, and at \((\bx^{k+1},\blmbd^k)\) in
 the \(\blmbd\)-update. The same point gives \(\by^{k+1}=\zero\) and
 \(\bq^k=\blmbd^k+\rho\calA(\bx^{k+1})\), so the formula for \(R_k\) follows
 from~\eqref{eq:kkt-residual}.
@@ -437,7 +437,7 @@ By Danskin's theorem,
 The formula for \(\lambda^k\) holds at \(k=0\) because \(\lambda^0=0\).
 Assume that it holds for some \(k\ge0\). Then \(\lambda^k\in[0,q_ha_0]\), so
 \(y^{k+1}=y(x^{k+1},\lambda^k)=y_{\lambda^k}\). Together with \(\mu^k=0\), the
-dual update in \blue{Algorithm~\ref{alg:lralm}} reads
+dual update in Algorithm~\ref{alg:lralm} reads
 \[
 \lambda^{k+1}
 =\lambda^k+\tau\Bigl[\frac{q_ha_0-\lambda^k}{\rho+q_h}

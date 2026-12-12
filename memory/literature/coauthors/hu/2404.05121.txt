@@ -1,0 +1,1975 @@
+                                                ORACLE COMPLEXITIES OF AUGMENTED LAGRANGIAN
+                                                METHODS FOR NONSMOOTH MANIFOLD OPTIMIZATION
+                                                    KANGKANG DENG∗ , JIANG HU† , JIAYUAN WU‡ , AND ZAIWEN WEN§
+
+                                               Abstract. In this paper, we present two novel manifold inexact augmented Lagrangian meth-
+                                           ods, ManIAL for deterministic settings and StoManIAL for stochastic settings, solving nonsmooth
+                                           manifold optimization problems. By using the Riemannian gradient method as a subroutine, we es-
+                                           tablish an O(ϵ−3 ) oracle complexity result of ManIAL, matching the best-known complexity result.
+
+
+
+
+arXiv:2404.05121v2 [math.OC] 29 Apr 2024
+                                           Our algorithm relies on the careful selection of penalty parameters and the precise control of termi-
+                                           nation criteria for subproblems. Moreover, for cases where the smooth term follows an expectation
+                                           form, our proposed StoManIAL utilizes a Riemannian recursive momentum method as a subrou-
+                                           tine, and achieves an oracle complexity of Õ(ϵ−3.5 ), which surpasses the best-known O(ϵ−4 ) result.
+                                           Numerical experiments conducted on sparse principal component analysis and sparse canonical cor-
+                                           relation analysis demonstrate that our proposed methods outperform an existing method with the
+                                           previously best-known complexity result. To the best of our knowledge, these are the first com-
+                                           plexity results of the augmented Lagrangian methods for solving nonsmooth manifold optimization
+                                           problems.
+
+
+                                              1. Introduction. We are concerned with the following nonsmooth composite
+                                           manifold optimization problem
+
+                                           (1.1)                             min φ(x) := f (x) + h(Ax),
+                                                                             x∈M
+
+                                           where f : Rn → R is a continuously differentiable function, A : Rn → Rm is a linear
+                                           mapping, h : Rm → (−∞, +∞] is a proper closed convex function, and M is an
+                                           embedded Riemannian submanifold. Hence, the objective function of (1.1) can be
+                                           nonconvex and nonsmooth. Manifold optimization with smooth objective functions
+                                           (i.e., smooth manifold optimization) has been extensively studied in the literature;
+                                           see [1, 6, 39, 21] for a comprehensive review. Recently, manifold optimization with
+                                           nonsmooth objective functions has been growing in popularity due to its wide appli-
+                                           cations in sparse principal component analysis [25], nonnegative principal component
+                                           analysis [44, 24], semidefinite programming [8, 41], etc. Different from smooth mani-
+                                           fold optimization, solving problem (1.1) is challenging because of the nonsmoothness.
+                                           Recently, a range of algorithms is developed to address nonsmooth optimization prob-
+                                           lems. Notably, one category of algorithms is the augmented Lagrangian framework,
+                                           as introduced by [37, 46]. Compared with other existing works, such algorithm frame-
+                                           work can deal with the case of the general A along with possible extra constraints
+                                           [46]. However, they both only provide an asymptotic convergence result, and the it-
+                                           eration complexity or oracle complexity is unclear. This naturally raises the following
+                                           question:
+                                                 Can we design an augmented Lagrangian algorithm framework for (1.1) with or-
+                                           acle complexity guarantee?
+                                                 We answer this question affirmatively, giving two novel augmented Lagrangian
+                                           algorithms that achieves the oracle complexity of O(ϵ−3 ) in the deterministic setting
+
+                                             ∗ Department of Mathematics, National University of Defense Technology, Changsha, 410073,
+
+                                           CHINA (freedeng1208@gmail.com).
+                                              † Corresonding author. Massachusetts General Hospital and Harvard Medical School, Harvard
+
+                                           University, Boston, MA 02114, US (hujiangopt@gmail.com).
+                                              ‡ College of Engineering, Peking University, Beijing 100871, CHINA (1901110043@pku.edu.cn).
+                                              § Beijing International Center for Mathematical Research, Center for Machine Learning Research
+
+                                           and College of Engineering, Peking University, Beijing 100871, CHINA (wenzw@pku.edu.cn).
+                                                                                            1
+
+
+
+
+                                                                  This manuscript is for review purposes only.
+and Õ(ϵ−3.5 ) in the stochastic setting. The main contributions of this paper are given
+as follows:
+       • Developing an inexact augmented Lagrangian algorithm framework for solv-
+         ing problem (1.1). Our algorithm relies on carefully selecting penalty parame-
+         ters and controlling termination criteria for subproblems. In particular, when
+         the Riemannian gradient descent method is used for the inner iterates, we
+         prove that our algorithm, ManIAL, finds an ϵ-stationary point with O(ϵ−3 )
+         calls to the first-order oracle (refer to Theorem 3.8). To the best of our knowl-
+         edge, this is the first complexity result for the augmented Lagrangian method
+         for solving (1.1).
+       • Addressing scenarios where the objective function f takes the form f (x) :=
+         Eξ [f (x; ξ)]. We introduce a stochastic augmented Lagrangian method. Owing
+         to the smoothness of the subproblem, we are able to apply the Riemannian
+         recursive momentum method as a subroutine within our framework. Con-
+         sequently, we establish that StoManIAL achieves the oracle complexity of
+         Õ(ϵ−3.5 ) (refer to Theorem 4.8), which is better than the best-known O(ϵ−4 )
+         result [30].
+       • Our algorithm framework is highly flexible, allowing for the application of
+         various Riemannian (stochastic) optimization methods, including first-order
+         methods, semi-smooth Newton methods, and others, to solve sub-problems.
+         This is due to the smoothness properties of the subproblems. Additionally, we
+         provide two options for selecting the stopping criteria for subproblems, based
+         on either a given residual or a given number of iterations, further enhancing
+         the flexibility of the algorithm.
+
+     1.1. Related works. When the objective function is geodesically convex over
+a Riemannian manifold, the subgradient-type methods are studied in [4, 15, 14]. An
+asymptotic convergence result is first established in [14], while an iteration complexity
+of O(ϵ−2 ) is established in [4, 15]. For the general nonsmooth problem on the Rie-
+mannian manifold, the Riemannian subgradient may not exist. By sampling points
+within a neighborhood of the current iteration point at which the objective function f
+is differentiable, the Riemannian gradient sampling methods are developed in [18, 19].
+     There are many works addressing nonsmooth problems in the form of (1.1). When
+A in (1.1) is the identity operator and the proximal operator of h can be calculated
+analytically, Riemannian proximal gradient methods [10, 22, 23] are proposed. These
+methods achieve an outer iteration complexity of O(ϵ−2 ) for attaining an ϵ-stationary
+solution. It should be emphasized that each iteration in these algorithms involves
+solving a subproblem that lacks an explicit solution, and they utilize the semismooth
+Newton method to solve it. For the general A, Peng et al. [37] develop the Rieman-
+nian smoothing gradient method by utilizing a smoothing technique from the Moreau
+envelope. They show that the algorithm achieves an iteration complexity of O(ϵ−3 ).
+Moreover, Beck and Rosset [3] propose a dynamic smoothing gradient descent on
+manifold and obtain an iteration complexity of O(ϵ−3 ). Very recently, based on a
+similar smoothing technique, a Riemannian alternating direction method of multipli-
+ers (RADMM) is proposed in [29] with an iteration complexity result of O(ϵ−4 ) for
+driving a Karush–Kuhn–Tucker (KKT) residual based stationarity. This complexity
+result is a bit worse than O(ϵ−3 ) [37] because there is a lack of adaptive adjustment
+of the smoothing parameter. There is also a line of research based on the augmented
+Lagrangian function. Deng and Peng [12] proposed a manifold inexact augmented La-
+grangian method for solving problem (1.1). Zhou et al. [46] consider a more general
+                                            2
+
+
+
+
+                     This manuscript is for review purposes only.
+problem and propose a globalized semismooth Newton method to solve its subprob-
+lem efficiently. In these two papers, they only give the asymptotic convergence result,
+while the iteration complexity is missing.
+     In the case when the manifold M is specified by equality constraints c(x) = 0,
+e.g., the Stiefel manifold. Problem (1.1) can be regarded as a constrained optimization
+problem with a nonsmooth and nonconvex objective function. Given that M is often
+nonconvex, we only list the related works in case of that the constraint functions are
+nonconvex. Papers [32, 38] propose and study the iteration complexity of augmented
+Lagrangian methods for solving nonlinearly constrained nonconvex composite opti-
+mization problems. The iteration complexity results they achieve for an ϵ-stationary
+point are both Õ(ϵ−3 ). More specifically, [38] uses the accelerated gradient method
+of [16] to obtain the approximate stationary point. On the other hand, the authors
+in [32] obtain such approximate stationary point by applying an inner accelerated
+proximal method as in [9, 26], whose generated subproblems are convex. It is worth
+mentioning that both of these papers make a strong assumption about how the fea-
+sibility of an iterate is related to its stationarity. Lin et al. [34] propose an inexact
+proximal-point penalty method by solving a sequence of penalty subproblems. Under
+a non-singularity condition, they show a complexity result of Õ(ϵ−3 ).
+     Finally, we point out that there exist several works for nonsmooth expectation
+problems on the Riemannian manifold, i.e., when f (x) = E[f (x, ξ)] in problem (1.1).
+In particular, Li et al. [30] focus on a class of weakly convex problems on the Stiefel
+manifold. They present a Riemannian stochastic subgradient method and show that
+it has an iteration complexity of O(ϵ−4 ) for driving a natural stationarity measure
+below ϵ. Peng et al. [37] propose a Riemannian stochastic smoothing method and
+give an iteration complexity of O(ϵ−5 ) for driving a natural stationary point. Li et
+al. [33] propose a stochastic inexact augmented Lagrangian method to solve prob-
+lems involving a nonconvex composite objective and nonconvex smooth functional
+constraints. Under certain regularity conditions, they establish an oracle complex-
+ity result of O(ϵ−5 ) with a stochastic first-order oracle. Wang et al. [40] propose
+two Riemannian stochastic proximal gradient methods for minimizing a nonsmooth
+function over the Stiefel manifold. They show that the proposed algorithm finds an
+ϵ-stationary point with O(ϵ−3 ) first-order oracle complexity. It should be emphasized
+that each oracle call involves a subroutine whose iteration complexity remains unclear.
+     In Table 1, we summarize our complexity results and several existing methods to
+produce an ϵ-stationary point. The definitions of first-order oracle in determined and
+stochastic settings are provided in Definition 3.7 and 4.7, respectively. The notation
+Õ denotes the dependence of a log factor. Here, we only consider the scenario where
+both the objective function and the nonlinear constraint are nonconvex. For the
+iteration complexity of ALM in convex case, please refer to [2, 35, 43, 42, 27], etc.
+We do not add the proximal type algorithms in [10, 40, 22, 23] since those algorithms
+involve using the semismooth Newton method to solve the subproblem, where the
+overall oracle complexity is not clear. It can easily be shown that our algorithms
+achieve better oracle complexity results both in determined and stochastic settings.
+In particular, in the stochastic setting, our algorithm establishes an oracle complexity
+of Õ(ϵ−3.5 ), which is better than the best-known O(ϵ−4 ) result.
+
+     1.2. Notation. Let ⟨·, ·⟩ and ∥ · ∥ be the Euclidean product and induced Eu-
+clidean norm. Given a matrix A, we use ∥A∥F to denote the Frobenius norm,
+
+   1 We only give the case of c(x) is nonconvex and a non-singularity condition holds on c(x)
+
+                                                3
+
+
+
+
+                      This manuscript is for review purposes only.
+                                            Table 1
+     Comparison of the oracle complexity results of several methods in the literature to our method
+to produce an ϵ-stationary point
+
+     Algorithms               A             Constraints             Objective      Complexity
+     iALM [38]                 I               c(x) = 0             determine        O(ϵ−4 )
+      iPPP [34]                I               c(x) = 0             determine       Õ(ϵ−3 )1
+ improved iALM [32]            I               c(x) = 0             determine        Õ(ϵ−3 )
+   Sto-iALM [33]               I           Eξ [c(x, ξ)] = 0         stochastic       O(ϵ−5 )
+    RADMM [29]              general     compact submanifold         determine        O(ϵ−4 )
+     DSGM [3]               general     compact submanifold         determine        O(ϵ−3 )
+                                                                    determine        O(ϵ−4 )
+    subgradient [30]        general        Stiefel manifold
+                                                                    stochastic       O(ϵ−4 )
+                                                                    determine        O(ϵ−3 )
+     smoothing [37]         general     compact submanifold
+                                                                    stochastic       O(ϵ−5 )
+                                                                    determine        O(ϵ−3 )
+       this paper           general     compact submanifold
+                                                                    stochastic      Õ(ϵ−3.5 )
+
+          P
+∥A∥1 :=     ij |Aij | to denote the ℓ1 norm. For a vector x, we use ∥x∥2 and ∥x∥1
+to denote its Euclidean norm and ℓ1 norm, respectively. The indicator function of a
+set C, denoted by δC , is set to 0 on C and +∞ otherwise. The distance from x to C is
+denoted by dist(x, C) := miny∈C ∥x − y∥. We use ∇f (x) and grad f (x) to denote the
+Euclidean gradient and Riemannian gradient of f , respectively.
+   2. Preliminaries. In this section, we introduce some necessary concepts for
+Riemannian optimization and the Moreau envelope.
+     2.1. Riemannian optimization. An n-dimensional smooth manifold M is an
+n-dimensional topological manifold equipped with a smooth structure, where each
+point has a neighborhood that is diffeomorphism to the n-dimensional Euclidean
+space. For all x ∈ M, there exists a chart (U, ψ) such that U is an open set and ψ is a
+diffeomorphism between U and an open set ψ(U ) in the Euclidean space. A tangent
+vector ηx to M at x is defined as tangents of parametrized curves γ on M such that
+γ(0) = x and
+                                      d(u(γ(t)))
+                    ηx u := γ̇(0)u =                  , ∀u ∈ ℘x M,
+                                          dt      t=0
+where ℘x M is the set of all real-valued functions f defined in a neighborhood of x
+in M. Then, the tangent space Tx M of a manifold M at x is defined as the set
+of all tangent vectors at point x. The manifold M is called a Riemannian manifold
+if it is equipped with an inner product on the tangent space Tx M at each x ∈ M.
+If M is a Riemannian submanifold of an Euclidean space E, the inner product is
+defined as the Euclidean inner product: ⟨ηx , ξx ⟩ = tr(ηx⊤ ξx ). The Riemannian gradient
+grad f (x) ∈ Tx M is the unique tangent vector satisfying
+
+                            ⟨grad f (x), ξ⟩ = df (x)[ξ], ∀ξ ∈ Tx M.
+
+If M is a compact Riemannian manifold embedded in an Euclidean space, we have
+that grad f (x) = PTx M (∇f (x)), where ∇f (x) is the Euclidean gradient, PTx M is the
+projection operator onto the tangent space Tx M. The retraction operator is one of
+the most important ingredients for manifold optimization, which turns an element of
+Tx M into a point in M.
+                                                4
+
+
+
+
+                       This manuscript is for review purposes only.
+     Definition 2.1 (Retraction, [1]). A retraction on a manifold M is a smooth
+mapping R : T M → M with the following properties. Let Rx : Tx M → M be the
+restriction of R at x. It satisfies
+       • Rx (0x ) = x, where 0x is the zero element of Tx M,
+       • dRx (0x ) = idTx M ,where idTx M is the identity mapping on Tx M.
+We have the following Lipschitz-type inequalities on the retraction on the compact
+submanifold.
+    Proposition 2.2 ([7, Appendix B]). Let R be a retraction operator on a compact
+submanifold M. Then, there exist two positive constants α, β such that for all x ∈ M
+and all u ∈ Tx M, we have
+                          (
+                                 ∥Rx (u) − x∥ ≤ α∥u∥,
+(2.1)
+                            ∥Rx (u) − x − u∥ ≤ β∥u∥2 .
+
+    Another basic ingredient for manifold optimization is the vector transport.
+    Definition 2.3 (Vector Transport, [1]). The vector transport T is a smooth map-
+ping
+
+(2.2)               T M ⊕ T M → T M : (ηx , ξx ) 7→ Tηx (ξx ) ∈ T M
+
+satisfying the following properties for all x ∈ M:
+       • for any ξx ∈ Tx M, T0x ξx = ξx ,
+       • Tηx (aξx + bγx ) = aTηx (ξx ) + bTηx (γx ).
+When there exists R such that y = Rx (ηx ), we write Txy (ξx ) = Tηx (ξx ).
+    2.2. Moreau envelope and retraction smoothness. We first introduce the
+concept of the Moreau envelope.
+   Definition 2.4. For a proper, convex and lower semicontinuous function h :
+Rn → R, the Moreau envelope of h with the parameter µ > 0 is given by
+                                                        
+                       µ                      1        2
+                    Mh (y) := infn h(z) +       ∥z − y∥ .
+                               z∈R           2µ
+
+    The following result demonstrates that the Moreau envelope of a convex function
+is not only continuously differentiable but also possesses a bounded gradient norm.
+    Proposition 2.5. [5, Lemma 3.3] Let h be a proper, convex, and ℓh -Lipschitz
+continuous. Then, the Moreau envelope Mhµ has Lipschitz continuous gradient over
+Rn with constant µ−1 , and the gradient is given by
+                               1
+                  ∇Mhµ (x) =
+                                                              
+(2.3)                            x − proxµh (x) ∈ ∂h proxµh (x) ,
+                               µ
+                                                                            1
+where ∂h denote the subdifferential of h, proxµh (x) := arg miny∈Rn {h(y)+ 2µ ∥y−x∥2 }
+is the proximal operator. Moreover, it holds that
+
+(2.4)                 ∥∇Mhµ (x)∥ ≤ ℓh , ∥x − proxµh (x)∥ ≤ µℓh .
+
+    Next, we provide the definition of retraction smoothness. This concept plays a
+crucial role in the convergence analysis of the algorithms proposed in the subsequent
+sections.
+                                            5
+
+
+
+
+                     This manuscript is for review purposes only.
+     Definition 2.6. [7, Retraction smooth] A function f : M → R is said to be
+retraction smooth (short to retr-smooth) with constant ℓ and a retraction R, if for
+∀ x, y ∈ M it holds that
+                                                         ℓ
+(2.5)                   f (y) ≤ f (x) + ⟨grad f (x), η⟩ + ∥η∥2 ,
+                                                         2
+where η ∈ Tx M and y = Rx (η).
+     Similar to the Lipschitz continuity of gradient in Euclidean space, we give the
+following extended definition of the Lipschitz continuity of the Riemannian gradient.
+     Definition 2.7. The Riemannian gradient grad f is Lipschitz continuous with
+respect to a vector transport T if there exists a positive constant L such that for all
+x, ξ ∈ Tx M, y = Rx (ξ),
+
+(2.6)                   ∥ grad f (x) − Tyx (grad f (y))∥ ≤ L∥ξ∥.
+
+The following lemma shows that the Lipschitz continuity of grad f (x) can be deduced
+by the Lipschitz continuity of ∇f (x).
+     Lemma 2.8. Suppose that M is a compact submanifold embedded in the Eu-
+clidean space, given x, y ∈ M and u ∈ Tx M, the vector transport T is defined as
+Txy (u) := DRx [ξ](u), where y = Rx (ξ). Denote ζ := maxx∈conv(M) ∥D2 Rx (·)∥ and
+G := maxx∈M ∥∇f (x)∥. Let Lp be the Lipschitz constant of PTx M over x ∈ M.
+For a function f with Lipschitz continuous gradient with constant L, i.e., ∥∇f (x) −
+∇f (y)∥ ≤ L∥x − y∥, then we have that
+
+(2.7)          ∥ grad f (x) − Tyx (grad f (y))∥ ≤ ((αLp + ζ)G + αL)∥ξ∥.
+
+    Proof. It follows from the definition of Riemannian gradient and vector transport
+that
+               ∥ grad f (y) − Txy (grad f (x))∥
+             ≤∥ grad f (y) − grad f (x)∥ + ∥ grad f (x) − Txy (grad f (x))∥
+             ≤∥ grad f (y) − PTx M (∇f (y))∥ + ∥PTx M (∇f (y) − ∇f (x))∥
+(2.8)
+               + ∥DRx (0x )[grad f (x)] − DRx (ξ)[grad f (x)]∥
+             ≤(Lp G + L)∥∥y − x∥ + ζ∥ξ∥∥ grad f (x)∥
+             ≤((αLp + ζ)G + αL)∥ξ∥,
+
+where the third inequality utilizes the Lipschitz continuity of ∇f (x) and PTx M over
+x ∈ M, the last inequality follows from (2.1) and ∥ grad f (x)∥ ≤ ∥∇f (x)∥ ≤ G. This
+proof is completed.
+    3. Augmented Lagrangian method. In this section, we present an augmented
+Lagrangian method to solve (1.1). The subproblem is solved by the Riemannian gra-
+dient descent method. We also give the iteration complexity result. Throughout this
+paper, we make the following assumptions.
+    Assumption 1. The following assumptions hold:
+     1. The manifold M is a compact Riemannian submanifold embedded in Rn ;
+     2. The function f is ℓ∇f -smooth but not necessarily convex. The function h is
+        convex and ℓh -Lipschitz continuous but is not necessarily smooth; φ is bounded
+        from below.
+                                             6
+
+
+
+
+                    This manuscript is for review purposes only.
+    3.1. KKT condition and stationary point. We say x ∈ M is an ϵ-stationary
+point of problem (1.1) if there exists ζ ∈ ∂h(Ax) such that ∥PTx M (∇f (x) + A∗ ζ)∥ ≤
+ϵ. As in [45], there is no finite time algorithm that can guarantee ϵ-stationarity
+in the nonconvex nonsmooth setting. Motivated by the notion of (δ, ϵ)-stationarity
+introduced in [45], we introduce a generalized ϵ-stationarity for problem (1.1) based
+on the Lagrangian function.
+    Since problem (1.1) contains the nonsmooth term, we introduce the auxiliary
+variable y = Ax, which results in the following equivalent split problem:
+
+(3.1)                         min      f (x) + h(y), s.t. Ax = y.
+                           x∈M,y∈Rm
+
+
+The Lagrangian function l : M × Rm × Rm → R of (3.1) is given by:
+
+(3.2)                    l(x, y, z) = f (x) + h(y) − ⟨z, Ax − y⟩ ,
+
+where z is the corresponding Lagrangian multiplier. Then the KKT condition of (1.1)
+is given as follows [12]: A point x ∈ M satisfies the KKT condition if there exists
+y, z ∈ Rm such that
+                                                    ∗
+                             
+                             0 = PTx M (∇f (x) − A z) ,
+                             
+(3.3)                         0 ∈ z + ∂h(y),
+                             
+                              0 = Ax − y.
+                             
+
+    Based on the KKT condition, we give the definition of ϵ-stationary point for (1.1):
+     Definition 3.1. We say x ∈ M is an ϵ-stationary point of (1.1) if there exists
+y, z ∈ Rm such that
+                                             ∗
+                         
+                         ∥PTx M (∇f (x) − A z)∥ ≤ ϵ,
+                         
+(3.4)                             dist(−z, ∂h(y)) ≤ ϵ,
+                         
+                                        ∥Ax − y∥ ≤ ϵ.
+                         
+
+In other words, (x, y, z) is an ϵ-KKT point pair of (1.1).
+     3.2. Augmented Lagrangian function of (1.1). Before constructing the aug-
+mented Lagrangian function of (1.1), we first focus on the equivalent split problem
+(3.1). In particular, the augmented Lagrangian function of (3.1) is constructed as
+follows:
+                                               σ
+               Lσ (x, y; z) : = l(x, y, z) +     ∥Ax − y∥2
+(3.5)                                          2
+                                                                 σ
+                             = f (x) + h(y) − ⟨z, Ax − y⟩ +        ∥Ax − y∥2 ,
+                                                                 2
+where σ is the penalty parameter. It is shown that the augmented Lagrangian method
+involves the variable x and the auxiliary variables y. However, for the original problem
+(1.1), which only features the variable x, the corresponding augmented Lagrangian
+function should solely include x as well as the associated multipliers.
+    An intuitive way of introducing the augmented Lagrangian function associated
+with (1.1) is to eliminate the auxiliary variables in (3.5), i.e.,
+
+(3.6)                          Lσ (x, z) := minm Lσ (x, y; z).
+                                               y∈R
+                                                7
+
+
+
+
+                     This manuscript is for review purposes only.
+Note that the optimal solution y ∗ of the above minimization problem has the following
+closed-form solution:
+
+(3.7)                         y ∗ = proxh/σ (Ax − z/σ).
+
+Therefore, one can obtain the explicit form of Lσ (x, z):
+
+          Lσ (x, z) = f (x) + g(proxh/σ (A(x) − z/σk ))
+                         σ                                      2  1
+(3.8)                 +     A(x) − z/σ − proxh/σ (A(x) − z/σ) −      ∥z∥22
+                         2                                    2 2σ
+                                1/σ          1        1
+                    = f (x) + Mh      A(x) − z −        ∥z∥22 ,
+                                             σ       2σ
+         1/σ
+where Mh is the Moreau envelope given in Definition 2.4. It is important to empha-
+size that the augmented Lagrangian function (3.6) only retains x as the primal vari-
+able. The Lagrangian multiplier z corresponds to the nonsmooth function h. When
+comparing Lσ with Lσ , it becomes evident that Lσ involves fewer variables. We will
+also demonstrate that the augmented Lagrangian function (3.6) possesses favorable
+properties, such as being continuously differentiable. This characteristic proves to be
+advantageous when it comes to designing and analyzing algorithms [13, 31].
+    3.3. Algorithm. As shown in [12], a manifold augmented Lagrangian method
+based on the augmented Lagrangian function (3.5) can be written as
+                     k+1 k+1
+                     (x   ,y    ) = arg min Lσk (x, y, z k ),
+                    
+                                        x∈M
+(3.9)                        z k+1
+                                   = z − σk (Axk+1 − y k+1 ),
+                                      k
+                    
+                    
+                             σk+1 = σk ↑ .
+                    
+
+By the definition of Lσ and (3.7), we know that (3.9) can be rewritten as
+                         k+1
+                         x     = arg min Lσk (x, z k ),
+                                      x∈M
+                        
+                        
+                        
+                        
+                         k+1
+                          y     = proxh/σk (Axk+1 − z k /σk ),
+(3.10)
+                          z k+1 = z k − σk (Axk+1 − y k+1 ),
+                        
+                        
+                        
+                        
+                        
+                          σk+1 = σk ↑ .
+                        
+
+We call (3.10) the augmented Lagrangian method based on (3.6) for (1.1). The
+authors in [12] show that an inexact version of (3.10) converges to a stationary point.
+However, the iteration complexity result is unknown. Motivated by [38], we design a
+novel manifold inexact augmented Lagrangian framework, as outlined in Algorithm
+1 to efficiently find an ϵ-KKT point of (1.1). The key distinction from (3.10) lies in
+the update strategy for the Lagrangian multiplier z k and the careful selection of σk .
+                                                                                     k
+This strategic choice will enable us to bound the norm of z k and ensures that ∥zσk ∥
+converges to zero.
+     In Algorithm 1, we introduce the dual stepsize βk , which is used in the update of
+the dual variable z k+1 (also called the Lagrangian multiplier). The update rule (3.13)
+of βk+1 is to make sure that the dual variable z k+1 is bounded when k → ∞. The
+detailed derivation is given in the proof of Theorem 3.5. Moreover, for the convenience
+of checking the termination criteria and subsequent convergence analysis, we introduce
+an auxiliary sequence denoted as y k . The main difference between our algorithm and
+                                           8
+
+
+
+
+                    This manuscript is for review purposes only.
+Algorithm 1 (ManIAL)
+ 1: Given:       increasing positive sequence {σk }k≥1 , decreasing positive sequence
+    {ϵk }k≥1 .
+ 2: Initialize:     Primal variable x0 , dual variable z 0 = 0, and dual step size β0 .
+    Denote y = Ax0 .
+               0
+
+ 3: for k = 0, 1, 2, · · · do
+ 4:   Apply subroutine to solve the following subproblem
+
+         (3.11)                                 min Lσk (x, z k )
+                                                x∈M
+
+
+         and return xk+1 with two options:
+            • Option I: xk+1 satisfies
+
+                  (3.12)                    ∥ grad Lσk (xk+1 , z k )∥ ≤ ϵk .
+
+            • Option II: return xk+1 with the fixed iteration number 2k .
+ 5:      Update the auxiliary variable:
+
+                                  y k+1 = proxh/σk (Axk+1 − z k /σk ).
+
+
+ 6:      Update the dual step size:
+
+                                                      ∥Ax0 − y 0 ∥ log2 2
+                                                                                     
+         (3.13)            βk+1 = β0 min                                           , 1
+                                               ∥Axk+1 − y k+1 ∥(k + 1)2 log(k + 2)
+
+ 7:      Update the dual variable:
+
+         (3.14)                   z k+1 = z k − βk+1 (Axk+1 − y k+1 ).
+
+ 8: end for
+
+
+
+the one presented in [12] lies in our algorithm’s reliance on a more refined selection of
+step sizes and improved control over the accuracy of x-subproblem solutions. Another
+crucial difference is the stopping criteria for the subproblem. In particular, we provide
+two options based on either a given residual or a given number of iterations, further
+enhancing the flexibility of the algorithm These modifications allow us to derive results
+pertaining to the iterative complexity of the algorithm.
+    The function Lσ (x, z) with respect to x exhibits favorable properties, such as con-
+tinuous differentiability, enabling a broader range of choices in selecting subproblem-
+solving algorithms. Let us denote ψk (x) := Lσk (x, z k ). By the property of the prox-
+imal mapping and the Moreau envelope in Proposition 2.5, one can readily conclude
+that ψk (x) is continuously differentiable and
+                                                                                  
+                                        ∗            1 k                     1 k
+(3.15)       ∇ψk (x) = ∇f (x) + σk A            Ax −    z − proxh/σk (A(x) −    z ) .
+                                                     σk                      σk
+
+The main computational cost of Algorithm 1 lies in solving the subproblem (3.11). In
+the next subsection, we will give a subroutine to solve (3.11).
+                                                   9
+
+
+
+
+                       This manuscript is for review purposes only.
+    3.4. Subproblem solver. In this subsection, we give a subroutine to find each
+xk+1 in Algorithm 1. We first present a general algorithm for smooth problems on
+Riemannian manifolds, and then try to apply the algorithm to solve the subproblem
+(3.11) in Algorithm 1 by checking the related condition. Let us focus on the following
+smooth problem on the Riemannian manifold:
+(3.16)                                        min ψ(x),
+                                              x∈M
+
+where M is a Riemannian submanifold embedded in Euclidean space. Denote ψmin :=
+inf x∈M ψ(x). We assume that ψ is retr-smooth with L and R, i.e.,
+                                                           L
+(3.17)             ψ(Rx (η)) ≤ ψ(x) + ⟨grad ψ(x), η⟩ +       ∥η∥2 , ∀x ∈ M, η ∈ Tx M.
+                                                           2
+
+Algorithm 2 Riemannian gradient descent method, RGD(ψ, L, T, x0 )
+ 1: Given: x0 ∈ M, L > 0, an integer T > 0.
+ 2: for t = 0, 1, · · · , T do
+ 3:   Set the stepsize αt = L1 .
+ 4:   Compute the next iterate xt+1 :
+
+         (3.18)                         xt+1 = Rxt (−αt grad ψ(xt )).
+
+ 5: end for
+    Output: x∗ = xt∗ , where t∗ = arg min0≤t≤T ∥ grad ψ(xt )∥.
+
+    We adopt a Riemannian gradient descent method (RGD) [1, 6] to solve problem
+(3.16). The detailed algorithm is given in Algorithm 2. The following lemma gives
+the iteration complexity result of Algorithm 2.
+    Lemma 3.2 (Iteration complexity of RGD). Suppose that ψ is retr-smooth with
+constant L and a retraction operator R. Let {xt } be the iterative sequence of Algorithm
+2. Given an integer T , it holds that
+                                         p
+                                           2L(ψ(x0 ) − ψmin )
+                        ∥ grad ψ(x∗ )∥ ≤          √             .
+                                                    T
+    Proof. It follows from (3.17) and (3.18) that
+                                                                        αt2 L
+                  ψ(xt+1 ) ≤ ψ(xt ) − αt ⟨grad ψ(xt ), grad ψ(xt )⟩ +         ∥ grad ψ(xt )∥2
+(3.19)                                                                   2
+                               1
+                                 ∥ grad ψ(xt )∥2 .
+                           ≤ ψ(xt ) −
+                              2L
+By summing both sides of the above inequality over t = 0, · · · , T − 1, we get
+                                                       T
+                                                  1 X
+(3.20)                       ψ(xT ) ≤ ψ(x0 ) −          ∥ grad ψ(xt )∥2 .
+                                                 2L t=0
+
+This implies that
+                                                             p
+                                                                 2L(ψ(x0 ) − ψmin )
+(3.21)            ∥ grad ψ(x∗ )∥ = min ∥ grad ψ(xt )∥ ≤               √             .
+                                    0≤t≤T                               T
+We complete the proof.
+                                                  10
+
+
+
+
+                          This manuscript is for review purposes only.
+    To apply Algorithm 2 for computing xk+1 in Algorithm 1, it is crucial to demon-
+strate that ψk (x) is retr-smooth, meaning it satisfies (3.17). The following lemma
+provides the essential insight.
+   Lemma 3.3. Suppose that Assumption 1 holds. Then, for ψk , there exists finite
+G such that ∥∇ψk (x)∥ ≤ G for all x ∈ M, and ψk is retr-smooth in the sense that
+
+                                                                       Lk
+(3.22)              ψk (Rx (η)) ≤ ψk (x) + ⟨η, grad ψk (x)⟩ +             ∥η∥2
+                                                                       2
+for all η ∈ Tx M, where Lk = α2 (ℓ∇f + σk ∥A∥2 ) + 2Gβ.
+    Proof. By Proposition 2.5, one shows that ∇ψk is Lipschitz continuous with con-
+stant ℓ∇f + σk ∥A∥2 . Since ∇ψk is continuous on the compact manifold M, it follows
+from (2.4) that there exists G > 0 such that ∥∇ψk (x)∥ ≤ G for all x ∈ M and any
+k > 0. The proof is completed by combining (2.1) with Lemma 2.7 in [7].
+    With Lemmas 3.2 and 3.3, we can apply Algorithm 2 to find each xk+1 . The
+lemma below gives the inner iteration complexity for the k-th outer iteration of Al-
+gorithm 1.
+    Lemma 3.4. Suppose that Assumption 1 holds. Let (xk , y k , z k ) be the k-iterate
+generated in Algorithm 1. We can find xk+1 with Option I by the following call
+
+(3.23)                       xk+1 = RGD(ψk , Lk , Tk , xk ),
+
+                                                  Lk (ψk (xk )−ψk,min )
+where Lk = α2 (ℓ∇f +σk ∥A∥2 )+2Gβ, Tk =                    ϵ2k
+                                                                        , and ψk,min = inf x∈M ψk (x).
+Moreover, we can also find xk+1 with Option II by the following call
+
+(3.24)                       xk+1 = RGD(ψk , Lk , 2k , xk ),
+
+This implies that
+                                                 p
+                                    k+1              Lk (ψk (xk ) − ψk,min )
+(3.25)               ∥ grad ψk (x         )∥ ≤               √               .
+                                                               2k
+
+    Proof. For Option I, by Lemma 3.2, we find xk+1 that satisfy
+                                      p
+                             k+1       Lk (ψk (xk ) − ψk,min )
+(3.26)          ∥ grad ψk (x     )∥ ≤                          ≤ ϵk .
+                                                Tk
+             L (ψ (xk )−ψ    )
+When Tk = k k ϵ2 k,min , the above inequality holds. For Option II, it directly
+                  k
+follows from Lemma 3.2.
+     3.5. Convergence analysis of ManIAL. We have shown the oracle complex-
+ity for solving the subproblems of ManIAL. Now, let us first investigate the outer
+iteration complexity and conclude this subsection with total oracle complexity.
+    3.5.1. Outer iteration complexity of ManIAL. Without specifying a sub-
+routine to obtain xk+1 , we establish the outer iteration complexity result of Algorithm
+1 in the following lemma.
+   Theorem 3.5 (Iteration complexity of ManIAL with Option I). Suppose that
+Assumption 1 holds. For b > 1, if σk = bk and ϵk = 1/σk , given ϵ > 0, then Algorithm
+                                                 11
+
+
+
+
+                     This manuscript is for review purposes only.
+                                                                       
+                                                        ℓh +∥zmax ∥+1
+1 with Option I needs at most K := logb                       ϵ             iterations to produce an ϵ-
+KKT solution pair (xK+1 , y K+1 , z̄ K+1 ) of (3.4), where
+
+                                                                               β0 π 2
+(3.27)      z̄ k+1 := z k − σk (Axk+1 − y k+1 ), ∀k ≥ 0, zmax :=                      ∥Ax0 − y 0 ∥.
+                                                                                 6
+    Proof. It follows from the update rule of xk+1 in Algorithm 1 with Option I and
+(3.15) that
+(3.28)                                                                 
+  PTx M ∇f (xk+1 ) + σk A∗ Axk+1 − z k /σk − proxh/σk (Axk+1 − z k /σk )                          ≤ ϵk .
+
+Moreover, the update rule of y k+1 implies that
+
+(3.29)                  0 ∈ z k − σk (Axk+1 − y k+1 ) + ∂h(y k+1 ).
+
+Combining (3.28), (3.29) and the definition of z̄ K+1 in (3.27) yields
+
+                        PTxk+1 M ∇f (xk+1 ) + A∗ z̄ k+1 ≤ ϵk ,
+                     (                                   
+(3.30)
+                                   dist(−z̄ k+1 , ∂h(y k+1 )) = 0.
+
+Before bounding the feasibility condition ∥Axk+1 − y k+1 ∥, we first give a uniform
+upper bound of the dual variable z k+1 . By (3.13), (3.14), and z 0 = 0, we have that
+for any k > 1,
+                              k+1
+                              X                          ∞
+                                                         X
+                 ∥z k+1 ∥ ≤         βl ∥Axl − y l ∥ ≤           βl ∥Axl − y l ∥
+                              l=1                         l=1
+                                                           ∞
+(3.31)
+                                                          X              1
+                         ≤ β0 ∥Ax0 − y 0 ∥ log2 2
+                                                                (l + 1)2 log(l + 2)
+                                                          l=1
+                                    2
+                              β0 π
+                         ≤         ∥Ax0 − y 0 ∥ = zmax ,
+                                6
+                                                                                 π2
+                                                                    P∞     1
+where the last inequality utilize that log(l + 2) > 1 for l ≥ 1 and l=1 (l+1)2 = 6 .
+
+For the feasibility bound ∥Axk+1 − y k+1 ∥, we have that for all k ≥ 1,
+                                                                                1 k
+                ∥Axk+1 − y k+1 ∥ ≤ ∥Axk+1 − z k /σk − y k+1 ∥ +                    ∥z ∥
+                                                                                σk
+(3.32)
+                                            ℓh + ∥z k ∥   ℓh + ∥zmax ∥
+                                        ≤               ≤              ,
+                                                σk            σk
+where the second inequality utilizes (2.4). By the definition of σk , ϵk and K, we have
+that
+                                    ∇f (xK+1 ) + A∗ z̄ K+1 ≤ ϵ,
+                                                           
+                       P
+                    
+                     TxK+1 M
+                    
+(3.33)                              dist(−z̄ K+1 , ∂h(y K+1 )) = 0,
+                    
+                                           ∥AxK+1 − y K+1 ∥ ≤ ϵ.
+                    
+
+Therefore, (xK+1 , y K+1 , z̄ K+1 ) is an ϵ-KKT point of (3.4).
+    Analogously, we also have the following outer iteration complexity for ManIAL
+with Option II.
+                                                   12
+
+
+
+
+                     This manuscript is for review purposes only.
+    Theorem 3.6 (Iteration complexity of ManIAL with Option II). Suppose that
+                               1
+Assumption 1 holds. Let σk = 2k/3 . Given ϵ > 0, Algorithm 1 with Option II needs
+at most                             √
+                                    ( 2c1 + ℓh + zmax )3
+                                                         
+                        K := log2
+                                             ϵ3
+iterations to produce an ϵ-KKT point pair (xK+1 , y K+1 , z̄ K+1 ), where c1 is defined in
+the proof. z̄ K+1 and zmax are defined in (3.27).
+    Proof. Similar to Theorem 3.5, for any k ∈ N, we have that
+                                                                          ℓh + ∥zmax ∥
+(3.34)         dist(−z̄ k+1 , ∂h(y k+1 )) = 0, ∥Axk+1 − y k+1 ∥ ≤                      .
+                                                                              σk
+Moreover, it follows from Lemma 3.4 that
+                                                             p
+                                 k+1        ∗ k+1
+                                                                Lk (ψk (xk ) − ψk,min )
+(3.35)          PTxk+1 M ∇f (x         ) + A z̄          ≤               √               .
+                                                                           2k
+Next, we show that ψk (xk ) − ψk,min is bounded for any k ≥ 1. By the properties of
+the Moreau envelope, we have that
+                                                                     ℓ2h + ∥zmax ∥2
+(3.36)         ψk (x) ≤ f (x) + h(Ax − z k /σk ) ≤ ψk (x) +                         .
+                                                                          2σ0
+Since M is a compact submanifold, z k is bounded by zmax and σk > σ0 has the low
+bound, there exist ϕ and ϕ such that ϕ ≤ f (x) + h(Ax − z k /σk ) ≤ ϕ for any x ∈ M
+and k ≥ 1. Therefore, we have that
+                                                         ℓ2h + ∥zmax ∥2
+(3.37)                 ψk (xk ) − ψk,min ≤ ϕ − ϕ +                      .
+                                                              2σ0
+                             ℓ2 +∥zmax ∥2
+Let us denote c0 = ϕ − ϕ + h     2σ0      , c1 = c0 α2 ∥A∥2 , c2 = c0 (α2 ℓ∇f + 2Gβ). By the
+fact that σk = 2k/3 , we have
+                      Lk (ψk (xk ) − ψk,min )
+(3.38)              =(α2 (ℓ∇f + σk ∥A∥2 ) + 2Gβ)(ψk (xk ) − ψk,min )
+                    =c1 2k/3 + c2 .
+Combining with (3.34) and (3.35) yields
+                                                         p
+                                  k+1       ∗ k+1
+                                                            c1 2k/3 + c2
+                 P           ∇f (x     ) +  A z̄        ≤                 ,
+              
+                   T       M
+                      k+1
+                     x
+                                                                2k/2
+              
+              
+              
+(3.39)                                                    ℓh + ∥zmax ∥
+                                    ∥Axk+1 − y k+1 ∥ ≤                  ,
+                                                               2k/3
+              
+              
+              
+              
+                             dist(−z̄ k+1 , ∂h(y k+1 )) = 0.
+              
+              
+                                                                                        √
+                                                                                            c1 2k/3 +c2
+Without loss of generality, we assume that c1 2k/3 ≥ c2 . This implies that                   2k/2
+                                                                                                        ≤
+√                           √                 
+   2c1                      ( 2c1 +ℓh +zmax )3
+ 2k/3  . Letting K = log 2          ϵ 3         , one can shows that
+
+                           PTxK+1 M ∇f (xK+1 ) + A∗ z̄ K+1 ≤ ϵ,
+                                                              
+                       
+                       
+(3.40)                                         ∥AxK+1 − y K+1 ∥ ≤ ϵ,
+                       
+                                        dist(−z̄ K+1 , ∂h(y K+1 )) = 0.
+                       
+
+This implies that (xK+1 , y K+1 , z̄ K+1 ) is an ϵ-KKT point pair.
+                                                13
+
+
+
+
+                     This manuscript is for review purposes only.
+    3.5.2. Overall oracle complexity of ManIAL. Before giving the overall or-
+acle complexity of ManIAL, we give the definition of a first-order oracle for (1.1).
+    Definition 3.7 (first-order oracle). For problem (1.1), a first-order oracle
+can be defined as follows: compute the Euclidean gradient ∇f (x), the proximal oper-
+ator proxh (x), and the retraction operator R.
+Now, let us combine the inner oracle complexity and the outer iteration complexity
+to derive the overall oracle complexity of ManIAL.
+    Theorem 3.8 (Oracle complexity of ManIAL). Suppose that Assumption 1
+holds. We use Algorithm 2 as the subroutine to solve the subproblems in ManIAL.
+The following holds:
+    (a) If we set σk = bk for some b > 1 and ϵk = 1/σk , then ManIAL with Option
+        I finds an ϵ-KKT point, after at most Õ(ϵ−3 ) calls to the first-order oracle.
+                          1
+    (b) If we set σk = 2k/3 , then ManIAL with Option II finds an ϵ-KKT point,
+        after at most O(ϵ−3 ) calls to the first-order oracle.
+    Proof. Let K denote the number of (outer) iterations of Algorithm 1 to reach
+the 
+    accuracy ϵ. Let us show (a) first. It follows from Theorem 3.5 that K =
+               ∥+1                                                              Lk (ψk (xk )−ψk,min )
+logb ℓh +∥zmax
+            ϵ       . By Lemma 3.4, in the k-th iterate, one needs at most               ϵ2k
+iterations of Algorithm 2. Therefore, one can bound T :
+                               K
+                               X  Lk (ψk (xk ) − ψk,min )
+                       T =
+                                              ϵ2k
+                             k=1
+                              K                    K            
+                             X    c1 σk + c2      X    c1    c2
+                           ≤                    ≤          +
+(3.41)                                ϵ2k              ϵ3k   ϵ2k
+                             k=1                  k=1
+                               c        c2 
+                                   1
+                           ≤K 3 + 2
+                                  ϵ ϵ                 
+                                     ℓh + ∥zmax ∥ + 1  c1        c2 
+                           ≤ logb                              +       ,
+                                               ϵ           ϵ3     ϵ2
+
+where the firstinequality
+                  √
+                           follows
+                                  from (3.38). Secondly, it follows from Theorem 3.6
+                ( 2c1 +ℓh +zmax )3
+that K = log2           ϵ3            . Then we have
+
+                         K
+                         X            K
+                                      X
+                   T =         2k =       (2k+1 − 2k )
+                         k=1          k=1
+(3.42)                                        √                     3     !
+                          K+1                     2c1 + ℓh + zmax
+                      =2        −2=2                                     −1 .
+                                                        ϵ3
+
+The proof is completed.
+    It should be emphasized that ManIAL with Option I, as well as the existing
+works, such as [34] and [34], achieves an oracle complexity of O(ϵ−3 ) up to a loga-
+rithmic factor. However, ManIAL with Option II achieves an oracle complexity of
+O(ϵ−3 ) independently of the logarithmic factor. In that sense, we demonstrate that
+ManIAL with Option II achieves a better oracle complexity result.
+    4. Stochastic augmented Lagrangian method. In this section, we focus on
+the case that f in problem (1.1) has the expectation form, i.e., f (x) = Eξ∈D [f (x, ξ)].
+                                                14
+
+
+
+
+                     This manuscript is for review purposes only.
+In particular, we consider the following optimization problem on manifolds:
+
+(4.1)                    min F (x) := Eξ∈D [f (x, ξ)] + h(Ax).
+                         x∈M
+
+Here, we assume that the function h is convex and ℓh -Lipschitz continuous, ∇f (x, ξ)
+is ℓ∇f -Lipschitz continuous. The following assumptions are made for the stochastic
+gradient ∇f (x, ξ):
+    Assumption 2. For any x, the algorithm generates a sample ξ ∼ D and returns
+a stochastic gradient ∇f (x, ξ), there exists a parameter δ > 0 such that
+
+(4.2)                      Eξ [∇f (x, ξ)] = ∇f (x),
+                           Eξ ∥∇f (x, ξ) − ∇f (x)∥2 ≤ δ 2 .
+                                                   
+(4.3)
+
+Moreover, ∇f (x, ξ) is ℓ∇f -Lipschitz continuous.
+    Similarly, we give the definition of ϵ-stationary point for problem (4.1):
+     Definition 4.1. We say x ∈ M is an ϵ-stationary point of (4.1) if there exists
+y, z ∈ Rm such that
+                                                ∗
+                      
+                      Eξ [∥PTx M (∇f (x, ξ) − A z)∥] ≤ ϵ,
+                      
+(4.4)                                dist(−z, ∂h(y)) ≤ ϵ,
+                      
+                                            ∥Ax − y∥ ≤ ϵ.
+                      
+
+In other words, (x, y, z) is an ϵ-KKT point pair of (4.1).
+    4.1. Algorithm. We define the augmented Lagrangian function of (4.1):
+                               n                                    σ       o
+          Lσ (x, z) : = minm Eξ [f (x, ξ)] + h(y) − ⟨z, Ax − y⟩ + ∥Ax − y∥2
+                        y∈R                                         2
+(4.5)
+                                         1/σ               1
+                      = Eξ [f (x, ξ)] + Mh (Ax − z/σ) −      ∥z∥2 .
+                                                          2σ
+To efficiently find an ϵ-stationary point of (4.1), we design a Riemannian stochastic
+gradient-type method based on the framework of the stochastic manifold inexact
+augmented Lagrangian method (StoManIAL), which is given in Algorithm 3. To
+simplify the notation, in the k-iterate, let us denote
+
+                                        1/σk                        1
+(4.6)          ψk (x, ξ) := f (x, ξ) + Mh      (Ax − z k /σk ) −       ∥z k ∥2 ,
+                                                                   2σk
+and ψk (x) := Eξ [ψk (x, ξ)]. Under Assumption 2, it can be easily shown that
+
+(4.7)                        Eξ ∥ψk (x, ξ) − ψk (x)∥2 ≤ δ 2 .
+
+Moreover, as shown in (3.15), one can derive the Euclidean gradient of ψk (x, ξ) as
+follows
+                                                                         
+                                   ∗        1 k                     1 k
+(4.8) ∇ψk (x, ξ) = ∇f (x, ξ) + σk A Ax −      z − proxh/σk (A(x) −     z ) .
+                                           σk                       σk
+
+    Note that, unlike ManIAL, the condition (4.10) of Option I in StoManIAL
+cannot be checked in the numerical experiment due to the expectation operation,
+although its validity can be assured by the convergence rule result of the subroutine,
+                                            15
+
+
+
+
+                    This manuscript is for review purposes only.
+which will be presented in the next subsection. In contrast, the condition in Option
+II is checkable.
+
+
+Algorithm 3 (StoManIAL)
+Require: Initial point x0 ∈ M, y 0 , z 0 ; ϵ, {σk }k . Set k = 0.
+1: while not converge do
+2:   Solve the following manifold optimization problem
+       (4.9)                                        min Lσk (x, z k )
+                                                    x∈M
+
+       and return xk+1 with two options:
+           •    Option I: xk+1 satisfies
+                                                    h                        i
+                 (4.10)                        Eξ       grad ψk (xk+1 , ξ)       ≤ ϵk .
+
+          •     Option II: return xk+1 with the fixed iteration number 2k .
+ 3:    Update the auxiliary variable:
+                                      y k+1 = proxh/σk (Axk+1 − z k /σk ).
+
+
+ 4:    Update the step sizes:
+                                                     ∥Ax1 − y 1 ∥ log2 2
+                                                                                     
+                          βk+1 = β1 min                                            , 1  .
+                                              ∥Axk+1 − y k+1 ∥(k + 1) log2 (k + 2)
+
+ 5:    Update the dual variable:
+       (4.11)                         z k+1 = z k − βk+1 (Axk+1 − y k+1 ).
+
+
+ 6:   Set k = k + 1.
+ 7: end while
+
+
+
+
+     4.2. Subproblem solver. In this subsection, we present a Riemannian stochas-
+tic optimization method to solve the x-subproblem in Algorithm 3. As will be shown
+in Lemma 4.3, the function Lσk (x, z k ) is retr-smooth with respect to x, and its retr-
+smoothness parameter depends on σk , which, in turn, is ultimately determined by a
+prescribed tolerance ϵk . To achieve a favorable overall complexity outcome with a
+lower order, it is essential to employ a subroutine whose complexity result exhibits a
+low-order dependence on the smoothness parameter σk .
+     A recent work, the momentum-based variance-reduced stochastic gradient method
+known as Storm [11], has demonstrated efficacy in solving nonconvex smooth stochas-
+tic optimization problems in Euclidean space, yielding a low-order overall complexity
+result. Despite the existence of a Riemannian version [17] of Storm (RSRM) that
+matches the same overall complexity result, its dependence on the smoothness param-
+eters is excessively significant for this outcome. Therefore, we introduce a modified
+Riemannian version of Storm. Subsequently, in the next subsection, we elaborate on
+its application in determining xk+1 within Algorithm 3.
+     Consider the following general stochastic optimization problem on a Riemannian
+manifold
+
+
+(4.12)                                        min E[ψ(x, ξ)].
+                                              x∈M
+                                                        16
+
+
+
+
+                          This manuscript is for review purposes only.
+Suppose the following conditions hold: for some finite constants L, δ
+         Eξ [∇ψ(x, ξ)] = ∇ψ(x), Eξ ∥∇ψ(x, ξ) − ∇ψ(x)∥2 ≤ δ 2 ,
+                                                           
+(4.13)
+(4.14)     ∥ grad ψ(x, ξ) − Tyx grad ψ(y, ξ)∥ ≤ L∥d∥, ∀x, y ∈ M, d = R−1
+                                                                       x (y),
+                                                  L
+(4.15)     ψ(y, ξ) ≤ ψ(x, ξ) + ⟨d, grad ψ(x, ξ)⟩ + ∥d∥2 , ∀x, y ∈ M, d = R−1
+                                                                           x (y).
+                                                  2
+    With the above conditions, we give the modified Riemannian version of Storm in
+Algorithm 4 and the complexity result in Lemma 4.2. The proof is similar to Theorem
+1 in [11]. We provide it in the Appendix.
+
+Algorithm 4 Riemannian stochastic recursive momentum gradient descent method:
+RStorm(ψ, L, T, x1 )
+Require: Initial point x1 , iteration limit T , parameters κ, w, c, sample set {ξt }t≥1 .
+ 1: Compute d1 = − grad ψ(x1 , ξ1 )
+ 2: for t = 1, . . . , T do
+ 3:   Update ηt = (w+Pt κ G2 )1/3
+                            i=1 t
+ 4:   Update xt+1 via xt+1 = Rxt (−ηt dt ).
+ 5:   Update at+1 = cηt2 and Gt+1 = ∥ grad ψ(xt+1 , ξt+1 )∥.
+                                                          x
+ 6:   Compute dt+1 = grad ψ(xt+1 ; ξt+1 ) + (1 − at+1 )Txtt+1 (dt − grad ψ(xt ; ξt )).
+ 7: end for
+ 8: Output: Return x̂ uniformly at random from x1 , · · · , xT .
+
+
+    Lemma 4.2. Suppose that the conditions (4.13)-(4.15) hold. Let us denote G =
+                                                    2
+                                                 bG 3               2     2       3
+                                                                                    
+maxx∈M ∇ψ(x,
+            ξ). For  any  b >  0, we write κ =   L   . Set c =  10L  + G   /  7Lκ
+                               
+                            cκ 3
+and w = max (4Lκ)3 , 2G2 , 4L     . Then, the output x̂ in Algorithm 4 satisfies
+                             "   T
+                                                  #      √
+                              1X                     w1/6 2M + 2M 3/4  2δ 1/3
+(4.16)   E[∥ grad ψ(x̂)∥] = E       ∥grad ψ (xt )∥ ≤       √          + 1/3 ,
+                              T t=1                          T         T
+                                   1/3 2    2 2
+where M = κ6 (ψ (x1 ) − ψmin ) + w2L2 κδ2 + κLc2 ln(T + 2).
+     To apply Algorithm 4 to find xk+1 , we need to validate conditions (4.13)-(4.15)
+for the associated subproblem.
+     Lemma 4.3. Suppose that Assumption 1 holds. Then, for ψk , there exists finite
+G such that ∥∇ψk (x, ξ)∥ ≤ G for all x ∈ M. Moreover, the function ψk (x, ξ) is
+retr-smooth with constant L̂k and the Riemannian gradient grad ψk (x, ξ) is Lipschitz
+continuous with constant L̄k , where
+(4.17)     L̂k := α2 ℓ∇f + α2 ∥A∥σk + 2Gβ, L̄k := (αLp + ζ)G + αℓ∇f + ∥A∥σk ,
+and Lp and ζ are defined in Lemma 2.8. Moreover, under Assumption 2, conditions
+(4.13)-(4.15) with constants Lk := max{L̂k , L̄k } and δ hold for subproblem (4.9).
+    Proof. We first show (4.17). By Proposition 2.5, one shows that ∇ψk is Lipschitz
+continuous with constant ℓ∇f + σk ∥A∥2 . The retraction smoothness of ψk (x, ξ) can
+directly follow from Lemma 3.3. The Lipschitz continuity of grad ψk (x, ξ) follows
+from Lemma 2.8. These induce conditions (4.14) and (4.15). Under Assumption 2,
+condition (4.13) is directly follows from the definition of ψk (x) and (4.7). We complete
+the proof.
+                                           17
+
+
+
+
+                     This manuscript is for review purposes only.
+     As shown in Lemma 4.3, the Lipschitz constant Lk increases as the penalty pa-
+rameter σk increases. Therefore, we analyze the dependence of L for the right-hand
+side in (4.16) when L tends to infinity. Noting that κ = O(1/L), c = O(L2 ), w = O(1),
+and M = O(L), we can simplify the expression of (4.16) via O notation:
+                                            1/2
+                                            L + L3/4
+                                                               
+                                                             1
+(4.18)               E[∥ grad ψ(x̂)∥] ≤ Õ               + 1/3 ,
+                                                T 1/2      T
+
+where Õ is due to the dependence of ln(T ).
+    With Lemma 4.3, we are able to apply Algorithm 4 to find xk+1 . The lemma
+below gives the oracle complexity for the k-th outer iteration of Algorithm 3. This is
+a direct application of Lemmas 4.2 and 4.3, and we omit the proof.
+     Lemma 4.4. Suppose that Assumptions 1 and 2 hold. Let (xk , y k , z k ) be the k-
+iterate generated in Algorithm 3. We can find xk+1 with Option I by the following
+call
+
+(4.19)                      xk+1 = RStorm(ψk , Lk , Tk , xk ),
+                                          σ 1.5 +σ
+                                                  
+where Lk = max{L̂k , L̄k }, Tk := Õ ϵ13 + k ϵ2 k . Moreover, we can also find xk+1
+                                       k        k
+with Option II by the following call
+
+(4.20)                               xk+1 = RStorm(ψk , Lk , 2k , xk ),
+
+This implies that
+                                                                  3/4       1/2
+                                                                                             !
+                                                                σk      + σk           1
+                   Eξ ∥ grad ψk (xk+1 , ξ)∥ ≤ Õ
+                                          
+(4.21)                                                                            +              .
+                                                                     2k/2             2k/3
+
+    4.3. Convergence analysis of StoManIAL. We have shown the oracle com-
+plexity for solving the subproblems of StoManIAL. Now, let us first investigate
+the outer iteration complexity and conclude this subsection with the overall oracle
+complexity.
+    4.3.1. Outer iteration complexity of StoManIAL. Without specifying a
+subroutine to obtain xk+1 , we establish the outer iteration complexity result of Algo-
+rithm 3 in the following lemma. Since the proof is similar to Theorem 3.5, we omit
+it.
+    Theorem 4.5 (Iteration complexity of StoManIAL with Option I). Suppose
+                                                   k
+that Assumptions 1 and 2 hold. For b >
+                                      1, if σk = b and ϵk = 1/σk , given ϵ > 0, then
+                                                        ℓh +∥zmax ∥+1
+Algorithm 3 needs at most K := logb                           ϵ          iterations to produce an ϵ-KKT
+                   K+1        K+1          K+1
+solution pair (x         ,y         , z̄         ) of (3.4), where
+                                                                                      β0 π 2
+(4.22)      z̄ k+1 := z k − σk (Axk+1 − y k+1 ), ∀k ≥ 0, zmax :=                             ∥Ax0 − y 0 ∥.
+                                                                                        6
+   Analogous to Theorem 4.5, we also have the following theorem on the iteration
+complexity of StoManIAL with a fixed number of inner iterations.
+    Theorem 4.6 (Iteration complexity of StoManIAL with Option II). Suppose
+                                                     1
+that Assumption 1 and 2 hold. Let σk = 22k/7            . Given ϵ > 0, StoManIAL with
+                                         −7/2
+Option II needs at most O(log2 (ϵ             )) iterations to produce an ϵ-KKT point pair
+(xK+1 , y K+1 , z̄ K+1 ), where z̄ K+1 is defined in (4.22).
+                                                          18
+
+
+
+
+                         This manuscript is for review purposes only.
+      Proof. Similar to Theorem 3.5, for any k ∈ N, we have that
+                           dist(−z̄ k+1 , ∂h(y k+1 )) = 0,
+(4.23)                                                     ℓh + ∥zmax ∥
+                                 ∥Axk+1 − y k+1 ∥ ≤                     .
+                                                               σk
+Moreover, it follows from Lemma 4.4 that
+                                                                      3/4        1/2
+                                                                                                  !
+                                   k+1           ∗ k+1
+                                                                   σk     + σk            1
+(4.24)    Eξ       PTxk+1 M ∇f (x         , ξ) + A z̄           ≤O                     +              .
+                                                                          2k/2             2k/3
+               2k
+Since σk = 2 7 , we have that
+(4.25) Eξ PTxk+1 M ∇f (xk+1 , ξ) + A∗ z̄ k+1     ≤ O(2−2k/7 + 2−5k/14 + 2−k/3 ),
+                                             
+
+and
+                               ∥Axk+1 − y k+1 ∥ ≤ O(2−2k/7 ).
+                           7
+Letting K = O(log2 (ϵ− 2 )), one can shows that
+                      PTxK+1 M ∇f (xK+1 , ξ) + A∗ z̄ K+1
+                                                           
+                E                                                ≤ O(ϵ),
+               ξ
+              
+                                               K+1        K+1
+(4.26)                                dist(−z̄     , ∂h(y     )) = 0,
+              
+                                                K+1      K+1
+                                            ∥Ax       −y       ∥ ≤ O(ϵ),
+which implies that (xK+1 , y K+1 , z̄ K+1 ) is an ϵ-KKT point pair.
+     4.3.2. Overall oracle complexity of StoManIAL. To measure the oracle
+complexity of our algorithm, we give the definition of a stochastic first-order oracle
+for (4.1).
+    Definition 4.7 (stochastic first-order oracle). For the problem (4.1), a
+stochastic first-order oracle can be defined as follows: compute the Euclidean gradient
+∇f (x, ξ) given a sample ξ ∈ D, the proximal operator proxh (x) and the retraction
+operator R.
+We are now able to establish the overall oracle complexity in the following theorem.
+    Theorem 4.8 (Oracle complexity of StoManIAL). Suppose that Assumptions
+1 and 2 hold. We choose Algorithm 4 as the subroutine of StoManIAL. The following
+holds:
+    (a) If we set σk = bk for some b > 1 and ϵk = 1/σk , then StoManIAL with
+        Option I finds an ϵ-KKT point, after at most Õ(ϵ−3.5 ) calls to the stochastic
+        first-order oracle.
+                            1
+    (b) If we set σk = 22k/7  , then StoManIAL with Option II finds an ϵ-KKT
+        point, after at most Õ(ϵ−3.5 ) calls to the stochastic first-order oracle.
+    Proof. Let K denote the number of (outer) iterations of Algorithm 3 to reach
+the 
+    accuracy ϵ. Let us show (a) first. It follows from Theorem 4.5 that K =
+            max ∥
+logb ℓh +∥z
+         σ0 ϵ     + 1. Combining this with Lemma 4.4, one can bounds the num-
+ber T of calls to the stochastic first-order oracle:
+                        K                             K
+                                      σk1.5 + σk
+                                                 X              
+                       X        1                           1   1
+                  T =      Õ 3 +                 =      O 3 + 3.5
+                               ϵκ          ϵ2k              ϵk ϵk
+(4.27)                 k=1
+                                       
+                                                     k=1
+                             1       1
+                    ≤K Õ 3 + 3.5 = Õ(logb (ϵ−1 )ϵ−3.5 ).
+                             ϵ     ϵ
+                                                   19
+
+
+
+
+                        This manuscript is for review purposes only.
+    In terms of (b), it follows from Theorem 4.6 and Lemma 4.4 that
+                          K
+                          X            K
+                                       X            K
+                                                    X
+                    T =         lk =         2k =        (2k+1 − 2k )
+(4.28)                    k=1          k=1          k=1
+                                                log2 (ϵ−3.5 )
+                       =2  k+1
+                                 − 2 = 2Õ(2                    − 1) = Õ(ϵ−3.5 ).
+
+The proof is completed.
+    5. Numerical results. In this section, we demonstrate the performance of the
+proposed methods ManIAL and StoManIAL on the sparse principal component
+analysis. We use ManIAL-I and ManIAL-II to denote Algorithms ManIAL with
+option I and option II, respectively. Due to that StoManIAL with option I is not
+checkable, we only give the comparison of StoManIAL with option II. We compare
+those algorithms with the subgradient method (we call it Rsub) in [30] that achieves
+the state-of-the-art oracle complexity for solving (4.1). All the tests were performed
+in MATLAB 2022a on a ThinkPad X1 with 4 cores and 32GB memory. The following
+relative KKT residual of problem (1.1) is set to a stopping criterion for our ManIAL:
+
+(5.1)                           error := max {ηp , ηd , ηC } ≤ tol,
+
+where “tol” is a given accuracy tolerance and
+
+                                           Axk − y k
+                            ηp :=                          ,
+                                       1 + ∥Axk ∥ + ∥y k ∥
+                                   PTxk M (∇f (xk ) − A∗ z k )
+(5.2)                       ηd :=                               ,
+                                         1 + ∥∇f (xk )∥
+                                  ∥z k − proxh∗ (z k − Axk )∥
+                            ηC :=                             .
+                                           1 + ∥z k ∥
+
+     In the following experiments, we will first run our algorithms ManIAL-I and
+ManIAL-II, and terminate them when either condition (5.1) is satisfied or the max-
+imum iteration steps of 10,000 are reached. The obtained function value of ManIAL-
+I is denoted as FM . For the other algorithms, we terminate them when either the
+objective function value satisfies F (xk ) ≤ FM + 10−10 or the maximum iteration steps
+of 10,000 are reached.
+   5.1. Sparse principal component analysis. Given a data set {b1 , . . . , bm }
+where bi ∈ Rn×1 , the sparse principal component analysis (SPCA) problem is
+                          m
+                          X
+(5.3)             min×r         ∥bi − XX T bi ∥22 + µ∥X∥1 , s.t. X T X = Ir ,
+                X∈R
+                          i=1
+
+where µ > 0 is a regularization parameter. Let B = [b1 , · · · , bm ]T ∈ Rm×n , problem
+(5.3) can be rewritten as:
+
+(5.4)              min −tr(X T B T BX) + µ∥X∥1 , s.t. X T X = Ir .
+                 X∈Rn×r
+
+Here, the constraint consists of the Stiefel manifold St(n, r) := {X ∈ Rn×r : X ⊤ X =
+Ir }. The tangent space of St(n, r) is defined by TX St(n, r) = {η ∈ Rn×r : X ⊤ η +
+η ⊤ X = 0}. Given any U ∈ Rn×r , the projection of U onto TX St(n, r) is PTX St(n,r) (U ) =
+                                                    20
+
+
+
+
+                      This manuscript is for review purposes only.
+        ⊤      ⊤
+U − X U X+X 2
+                U
+                   [1]. In our experiment, the data matrix B ∈ Rm×n is produced by
+MATLAB function randn(m, n), in which all entries of B follow the standard Gaus-
+sian distribution. We shift the columns of B such that they have zero mean, and
+finally the column vectors are normalized. We use the polar decomposition as the
+retraction mapping.
+
+
+
+
+       (a) r = 10, µ = 0.4          (b) r = 10, µ = 0.6           (c) r = 10, µ = 0.8
+
+
+
+
+       (d) r = 20, µ = 0.4          (e) r = 20, µ = 0.6          (f) r = 20, µ = 0.8
+       Fig. 1. The performance of our algorithms on SPCA with random data (n = 1000)
+
+
+     We first compare the performance of the proposed algorithms on the SPCA prob-
+lem with random data, i.e., we set m = 5000. For the StoManIAL, we partition the
+50,000 samples into 100 subsets, and in each iteration, we sample one subset. The
+tolerance is set tol = 10−8 × n × r. Figure 1 presents the results of the four algorithms
+for fixed n = 500 and varying r = 1, 2 and µ = 0.4, 0.6, 0.8. The horizontal axis
+represents CPU time, while the vertical axis represents the objective function value
+gap: F (xk ) − FM , where FM is given by the ManIAL-I. The results indicate that
+StoManIAL outperforms the deterministic version. Moreover, among the determin-
+istic versions, ManIAL-I and ManIAL-II have similar performance. In conclusion,
+compared with the Rsub, our algorithms achieve better performance.
+     Next, we conduct experiments on two real datasets: coil100 [36] and mnist [28].
+The coil100 dataset contains n = 7200 RGB images of 100 objects taken from different
+angles. The mnist dataset has n = 8, 000 grayscale digit images of size 28 × 28.
+Our experiments, illustrated in Figures 2 and 3, demonstrate that our algorithms
+outperform Rsub.
+
+    5.2. Sparse canonical correlation analysis. Canonical correlation analysis
+(CCA) first proposed by Hotelling [20] aims to tackle the associations between two
+sets of variables. The sparse CCA (SCCA) model is proposed to improve the inter-
+pretability of canonical variables by restricting the linear combinations to a subset
+of original variables. Suppose that there are two data sets: X ∈ Rn×p containing p
+variables and Y ∈ Rn×q containing q variables, both are obtained from n observa-
+tions. Let Σ̂xx = n1 X ⊤ X, Σ̂yy = n1 Y ⊤ Y be the sample covariance matrices of X
+and Y , respectively, and Σ̂xy = n1 X ⊤ Y be the sample cross-covariance matrix, then
+                                            21
+
+
+
+
+                      This manuscript is for review purposes only.
+         (a) r = 1, µ = 0.1           (b) r = 1, µ = 0.2            (c) r = 1, µ = 0.3
+
+
+
+
+        (d) r = 2, µ = 0.1            (e) r = 2, µ = 0.2            (f) r = 2, µ = 0.3
+         Fig. 2. The performance of our algorithms on SPCA with mnist data (n = 784)
+
+
+
+
+         (a) r = 1, µ = 0.1           (b) r = 1, µ = 0.2            (c) r = 1, µ = 0.3
+
+
+
+
+        (d) r = 2, µ = 0.1            (e) r = 2, µ = 0.2            (f) r = 2, µ = 0.3
+        Fig. 3. The performance of our algorithms on SPCA with coil100 data (n = 1024)
+
+
+
+the SCCA can be formulated as
+(5.5)
+       min q×r −tr(U ⊤ Σ̂xy V ) + µ1 ∥U ∥1 + µ2 ∥V ∥1 , s.t. U ⊤ Σ̂xx U = V ⊤ Σ̂yy V = Ir .
+      p×r
+ U ∈R    ,V ∈R
+
+
+Let us denote M1 = {U ∈ Rp×r : U ⊤ Σ̂xx U = Ir } and M2 = {V ∈ Rp×r : V ⊤ Σ̂yy V =
+Ir }. Without loss of generality, we assume that Σ̂xx and Σ̂yy are positive definite (oth-
+erwise, we can impose a small identity matrix). In this case, M1 and M2 are two
+generalized Stiefel manifolds, problem (5.5) is a nonsmooth problem
+                                                                  Pn       on a product
+manifold M := M1 ⊗ M2 . Moreover, since Σ̂xy = n1 X ⊤ Y = n1 i x⊤       i yi , where xi , yi
+                                              22
+
+
+
+
+                       This manuscript is for review purposes only.
+denote the i-th row of X and Y , respectively, we can rewrite (5.5) as the following
+finite-sum form:
+(5.6)
+                        n
+                      1X
+         min        −     tr(U ⊤ x⊤
+                                  i yi V ) + µ1 ∥U ∥1 + µ2 ∥V ∥1 , s.t. U ∈ M1 , V ∈ M2 .
+   U ∈Rp×r ,V ∈Rq×r   n i
+
+Therefore, we can apply our algorithms ManIAL and StoManIAL to solve (5.6).
+Owing to the poor performance in the SPCA problem, we only list the numerical com-
+parisons of our algorithms. We compare the performance of the proposed algorithms
+on the SPCA problem with random data, i.e., we set n = 5000. For the StoManIAL,
+we partition the 50,000 samples into 100 subsets, and in each iteration, we sample
+one subset. The tolerance is set tol = 10−8 × p × r. Figure 1 presents the results of
+the four algorithms for fixed p, q = 200 and varying r = 1, 2 and µ = 0.2, 0.3, 0.4. The
+results show that all algorithms have similar performance.
+
+
+
+
+       (a) r = 10, µ = 0.4          (b) r = 10, µ = 0.6           (c) r = 10, µ = 0.8
+
+
+
+
+       (d) r = 20, µ = 0.4          (e) r = 20, µ = 0.6           (f) r = 20, µ = 0.8
+       Fig. 4. The performance of our algorithms on SCCA with random data (n = 200)
+
+
+    6. Conclusions. This paper proposes two novel manifold inexact augmented
+Lagrangian methods, namely ManIAL and StoManIAL, with the oracle complex-
+ity guarantee. To the best of our knowledge, this is the first complexity result for
+the augmented Lagrangian method for solving nonsmooth problems on Riemannian
+manifolds. We prove that ManIAL and StoManIAL achieve the oracle complexity
+of O(ϵ−3 ) and Õ(ϵ−3.5 ), respectively. Numerical experiments on SPCA and SCCA
+problems demonstrate that our proposed methods outperform an existing method
+with the previously best-known complexity result.
+
+                                      REFERENCES
+
+ [1] P.-A. Absil, R. Mahony, and R. Sepulchre, Optimization Algorithms on Matrix Manifolds,
+         Princeton University Press, Princeton, NJ, 2008.
+ [2] N. Aybat and G. Iyengar, A first-order augmented Lagrangian method for compressed sens-
+         ing, SIAM Journal on Optimization, 22 (2012), p. 429.
+                                            23
+
+
+
+
+                      This manuscript is for review purposes only.
+ [3] A. Beck and I. Rosset, A dynamic smoothing technique for a class of nonsmooth optimization
+         problems on manifolds, SIAM Journal on Optimization, 33 (2023), pp. 1473–1493, https:
+         //doi.org/10.1137/22M1489447.
+ [4] G. C. Bento, O. P. Ferreira, and J. G. Melo, Iteration-complexity of gradient, subgradient
+         and proximal point methods on Riemannian manifolds, Journal of Optimization Theory
+         and Applications, 173 (2017), pp. 548–562.
+ [5] A. Böhm and S. J. Wright, Variable smoothing for weakly convex composite functions, Journal
+         of optimization theory and applications, 188 (2021), pp. 628–649.
+ [6] N. Boumal, An introduction to optimization on smooth manifolds, Cambridge University Press,
+         Cambridge, England, 2023, https://doi.org/10.1017/9781009166164.
+ [7] N. Boumal, P.-A. Absil, and C. Cartis, Global rates of convergence for nonconvex optimiza-
+         tion on manifolds, IMA Journal of Numerical Analysis, 39 (2019), pp. 1–33.
+ [8] S. Burer and R. D. Monteiro, A nonlinear programming algorithm for solving semidefinite
+         programs via low-rank factorization, Mathematical programming, 95 (2003), pp. 329–357.
+ [9] Y. Carmon, J. C. Duchi, O. Hinder, and A. Sidford, Accelerated methods for nonconvex
+         optimization, SIAM Journal on Optimization, 28 (2018), pp. 1751–1772.
+[10] S. Chen, S. Ma, A. Man-Cho So, and T. Zhang, Proximal gradient method for nonsmooth
+         optimization over the Siefel manifold, SIAM Journal on Optimization, 30 (2020), pp. 210–
+         239.
+[11] A. Cutkosky and F. Orabona, Momentum-based variance reduction in non-convex sgd, Ad-
+         vances in neural information processing systems, 32 (2019).
+[12] K. Deng and Z. Peng, A manifold inexact augmented Lagrangian method for nonsmooth
+         optimization on Riemannian submanifolds in Euclidean space, IMA Journal of Numerical
+         Analysis, (2022), https://doi.org/10.1093/imanum/drac018.
+[13] Z. Deng, K. Deng, J. Hu, and Z. Wen, An augmented Lagrangian primal-dual semismooth
+         newton method for multi-block composite optimization, arXiv preprint arXiv:2312.01273,
+         (2023).
+[14] O. Ferreira and P. Oliveira, Subgradient algorithm on Riemannian manifolds, Journal of
+         Optimization Theory and Applications, 97 (1998), pp. 93–104.
+[15] O. P. Ferreira, M. S. Louzeiro, and L. Prudente, Iteration-complexity of the subgradient
+         method on Riemannian manifolds with lower bounded curvature, Optimization, 68 (2019),
+         pp. 713–729.
+[16] S. Ghadimi and G. Lan, Accelerated gradient methods for nonconvex nonlinear and stochastic
+         programming, Mathematical Programming, 156 (2016), pp. 59–99.
+[17] A. Han and J. Gao, Riemannian stochastic recursive momentum method for non-convex
+         optimization, arXiv preprint arXiv:2008.04555, (2020).
+[18] S. Hosseini, W. Huang, and R. Yousefpour, Line search algorithms for locally Lipschitz
+         functions on Riemannian manifolds, SIAM Journal on Optimization, 28 (2018), pp. 596–
+         619.
+[19] S. Hosseini and A. Uschmajew, A Riemannian gradient sampling algorithm for nonsmooth
+         optimization on manifolds, SIAM Journal on Optimization, 27 (2017), pp. 173–189.
+[20] H. Hotelling, Relations between two sets of variates, in Breakthroughs in statistics: method-
+         ology and distribution, Springer, 1992, pp. 162–190.
+[21] J. Hu, X. Liu, Z.-W. Wen, and Y.-X. Yuan, A brief introduction to manifold optimization,
+         Journal of the Operations Research Society of China, 8 (2020), pp. 199–248.
+[22] W. Huang and K. Wei, Riemannian proximal gradient methods, Mathematical Programming,
+         194 (2022), pp. 371–413.
+[23] W. Huang and K. Wei, An inexact Riemannian proximal gradient method, Computational
+         Optimization and Applications, 85 (2023), pp. 1–32.
+[24] B. Jiang, X. Meng, Z. Wen, and X. Chen, An exact penalty approach for optimization with
+         nonnegative orthogonality constraints, Mathematical Programming, 198 (2023), pp. 855–
+         897.
+[25] I. T. Jolliffe, N. T. Trendafilov, and M. Uddin, A modified principal component tech-
+         nique based on the LASSO, Journal of computational and Graphical Statistics, 12 (2003),
+         pp. 531–547.
+[26] W. Kong, J. G. Melo, and R. D. Monteiro, Complexity of a quadratic penalty acceler-
+         ated inexact proximal point method for solving linearly constrained nonconvex composite
+         programs, SIAM Journal on Optimization, 29 (2019), pp. 2566–2593.
+[27] G. Lan and R. D. Monteiro, Iteration-complexity of first-order augmented Lagrangian meth-
+         ods for convex programming, Mathematical Programming, 155 (2016), pp. 511–547.
+[28] Y. LeCun, The mnist database of handwritten digits, http://yann. lecun. com/exdb/mnist/,
+         (1998).
+
+                                               24
+
+
+
+
+                      This manuscript is for review purposes only.
+[29] J. Li, S. Ma, and T. Srivastava, A Riemannian ADMM, arXiv preprint arXiv:2211.02163,
+         (2022).
+[30] X. Li, S. Chen, Z. Deng, Q. Qu, Z. Zhu, and A. Man-Cho So, Weakly convex optimiza-
+         tion over Stiefel manifold using Riemannian subgradient-type methods, SIAM Journal on
+         Optimization, 31 (2021), pp. 1605–1634.
+[31] X. Li, D. Sun, and K.-C. Toh, A highly efficient semismooth Newton augmented Lagrangian
+         method for solving lasso problems, SIAM Journal on Optimization, 28 (2018), pp. 433–458.
+[32] Z. Li, P.-Y. Chen, S. Liu, S. Lu, and Y. Xu, Rate-improved inexact augmented Lagrangian
+         method for constrained nonconvex optimization, in International Conference on Artificial
+         Intelligence and Statistics, PMLR, 2021, pp. 2170–2178.
+[33] Z. Li, P.-Y. Chen, S. Liu, S. Lu, and Y. Xu, Stochastic inexact augmented Lagrangian
+         method for nonconvex expectation constrained optimization, Computational Optimization
+         and Applications, 87 (2024), pp. 117–147.
+[34] Q. Lin, R. Ma, and Y. Xu, Inexact proximal-point penalty methods for constrained non-convex
+         optimization, arXiv preprint arXiv:1908.11518, (2019).
+[35] Z. Lu and Z. Zhou, Iteration-complexity of first-order augmented Lagrangian methods for
+         convex conic programming, SIAM journal on optimization, 33 (2023), pp. 1159–1190.
+[36] S. A. Nene, S. K. Nayar, H. Murase, et al., Columbia object image library (coil-20), (1996).
+[37] Z. Peng, W. Wu, J. Hu, and K. Deng, Riemannian smoothing gradient type algorithms
+         for nonsmooth optimization problem on compact Riemannian submanifold embedded in
+         Euclidean space, Applied Mathematics & Optimization, 88 (2023), p. 85.
+[38] M. F. Sahin, A. Eftekhari, A. Alacaoglu, F. L. Gómez, and V. Cevher, An inexact
+         augmented Lagrangian framework for nonconvex optimization with nonlinear constraints,
+         in Proceedings of NeurIPS 2019, 2019.
+[39] H. Sato, Riemannian optimization and its applications, Springer Cham, Cham, 2021, https:
+         //doi.org/doi.org/10.1007/978-3-030-62391-3.
+[40] B. Wang, S. Ma, and L. Xue, Riemannian stochastic proximal gradient methods for non-
+         smooth optimization over the Stiefel manifold, Journal of machine learning research, 23
+         (2022), pp. 1–33.
+[41] Y. Wang, K. Deng, H. Liu, and Z. Wen, A decomposition augmented Lagrangian method for
+         low-rank semidefinite programming, SIAM Journal on Optimization, 33 (2023), pp. 1361–
+         1390.
+[42] Y. Xu, First-order methods for constrained convex programming based on linearized augmented
+         Lagrangian function, INFORMS Journal on Optimization, 3 (2021), pp. 89–117.
+[43] Y. Xu, Iteration complexity of inexact augmented Lagrangian methods for constrained convex
+         programming, Mathematical Programming, 185 (2021), pp. 199–244.
+[44] R. Zass and A. Shashua, Nonnegative sparse PCA, Advances in neural information processing
+         systems, 19 (2006).
+[45] J. Zhang, H. Lin, S. Jegelka, S. Sra, and A. Jadbabaie, Complexity of finding station-
+         ary points of nonconvex nonsmooth functions, in International Conference on Machine
+         Learning, PMLR, 2020, pp. 11173–11182.
+[46] Y. Zhou, C. Bao, C. Ding, and J. Zhu, A semismooth Newton based augmented Lagrangian
+         method for nonsmooth optimization on matrix manifolds, Mathematical Programming,
+         (2022), pp. 1–61.
+
+
+
+
+                                               25
+
+
+
+
+                      This manuscript is for review purposes only.
+    Appendix A. Technical lemmas. The next lemma is a technical observation
+and follows from Lemma 3 in [11].
+
+    Lemma A.1. Suppose that the conditions (4.13)-(4.15) hold. Let us denote st =
+dt − grad ψ(xt ). Then we have
+
+
+ h                                                         i
+                                        −1           2
+E (grad ψ (xt , ξt ) − grad ψ (xt )) · ηt−1 (1 − at ) st−1 = 0
+ h                                                                                               i
+                                                                               −1           2
+E (grad ψ (xt , ξt ) − grad ψ (xt−1 , ξt ) − grad ψ (xt ) + grad ψ (xt−1 )) · ηt−1 (1 − at ) st−1 = 0.
+
+
+
+    Lemma A.2. Suppose that the conditions (4.13)-(4.15) hold. If ηt ≤ L1 in Algo-
+rithm 4 for all t. Then
+
+                                h                                                   i
+                                                      2                           2
+     E [ψ (xt+1 ) − ψ (xt )] ≤ E −ηt /2 ∥grad ψ (xt )∥ + ηt /2 ∥dt − grad ψ (xt )∥ .
+
+
+
+    Proof. By retr-smoothness of ψ, we have
+
+
+                                       ηt2 L      2
+ψ (xt+1 ) ≤ ψ (xt ) − ⟨grad ψ (xt ) , ηt dt ⟩ +
+                                             ∥dt ∥
+                                         2
+                     ηt             2 ηt      2     ηt              2    Lηt2       2
+          = ψ (xt ) − ∥grad ψ (xt )∥ − ∥dt ∥ + ∥dt − grad ψ (xt )∥ +          ∥dt ∥
+                     2                2             2                     2
+                                                                    Lηt2
+                                                                        
+                     ηt             2 ηt                  2    ηt                2
+          = ψ (xt ) − ∥grad ψ (xt )∥ + ∥dt − grad ψ (xt )∥ −      −        ∥dt ∥
+                     2                2                        2      2
+                     ηt             2 ηt                  2
+          ≤ ψ (xt ) − ∥grad ψ (xt )∥ + ∥dt − grad ψ (xt )∥ ,
+                     2                2
+
+
+where for the last inequality we choose ηt ≤ L1 .
+
+    The following technical lemma, which follows from Lemma 3 in [11], provides a
+recurrence variance bound.
+
+    Lemma A.3. Suppose that the conditions (4.13)-(4.15) hold. With the notation
+in Algorithm 4, let st = dt − grad ψ (xt ), we have
+
+
+              E ∥st ∥2 ≤ E 2a2t G2t + (1 − at )2 (1 + 4L2 ηt−1
+                                                           2
+                                                               )∥st−1 ∥2
+                        
+
+                                        + 4(1 − at )2 L2 ηt−1
+                                                          2
+                                                              ∥ grad ψ(xt−1 )∥2 .
+                                                                               
+
+
+
+    Proof. By definition of st and the notation in Algorithm 4, we have st = dt −
+grad ψ (xt ) = grad ψ (xt , ξt ) + (1− at ) Txxt−1
+                                                t
+                                                   (dt−1 − grad ψ (xt−1 , ξt )) − grad ψ (xt ).
+                                                  26
+
+
+
+
+                       This manuscript is for review purposes only.
+Hence, we can write
+                                                                                                     
+ h       i                                                                                          2
+       2
+E ∥st ∥ = E grad ψ (xt , ξt ) + (1 − at ) Txxt−1   t
+                                                      (dt−1 − grad ψ (xt−1 , ξt )) − grad ψ (xt )
+    h
+= E ∥at (grad ψ(xt , ξt ) − grad ψ(xt )) + (1 − at )(grad ψ(xt , ξt ) − Txxt−1 t
+                                                                                  grad ψ(xt−1 , ξt ))
+                                                                                                   i
++ (1 − at )(Txxt−1
+                t
+                    grad ψ(xt−1 ) − grad ψ(xt )) + (1 − at ) Txxt−1 t
+                                                                        (dt−1 − grad ψ (xt−1 )) ∥2
+    h
+                                              2             2         2
+≤ E 2a2t ∥grad ψ (xt , ξt ) − grad ψ (xt )∥ + (1 − at ) ∥st−1 ∥ + 2(1 − at )2
+                                                                                          
+                                                                                        2
+                       xt                                           xt
+ grad ψ (xt , ξt ) − Txt−1 grad ψ (xt−1 , ξt ) − grad ψ (xt ) + Txt−1 grad ψ (xt−1 )
+
+≤ E 2a2t ∥ grad ψ (xt , ξt ) ∥2 + (1 − at )2 ∥st−1 ∥2
+    
+                                                                 i
++2(1 − at )2 ∥ grad ψ (xt , ξt ) − Txxt−1
+                                       t
+                                          grad ψ (xt−1 , ξt ) ∥2
+≤ E 2a2t G2t + (1 − at )2 ∥st−1 ∥2 + 2(1 − at )2 L2 ηt−1
+                                                       2
+                                                            ∥dt−1 ∥2
+                                                                     
+
+≤ E 2a2t G2t + (1 − at )2 ∥st−1 ∥2 + 4(1 − at )2 L2 ηt−1
+                                                       2
+                                                            (∥st−1 ∥2 + ∥ grad ψ(xt−1 )∥2 )
+                                                                                           
+
+≤ E 2a2t G2t + (1 − at )2 (1 + 4L2 ηt−1 2
+                                           )∥st−1 ∥2 + 4(1 − at )2 L2 ηt−1
+                                                                         2
+                                                                            ∥ grad ψ(xt−1 )∥2 ,
+                                                                                             
+
+
+where the first inequality uses Lemma A.1 and ∥x + y∥2 ≤ 2∥x∥2 + 2∥y∥2 , the second
+inequality follows from E∥x − E[x]∥2 ≤ E∥x∥2 , the third inequality uses the update
+rule of xt and (4.14).
+    Appendix B. The proof of Lemma 4.2.
+    Proof. First, since w ≥ (4Lκ)3 , we have from the update formula of ηt that
+      κ      1
+ηt ≤ w1/3 ≤ 4L  < L1 . It follows from Lemma A.2 that
+                                    h                                                   i
+                                                          2                           2
+(B.1)    E [ψ (xt+1 ) − ψ (xt )] ≤ E −ηt /2 ∥grad ψ (xt )∥ + ηt /2 ∥dt − grad ψ (xt )∥ .
+
+                                                                      2
+Consider the potential function Φt = ψ (xt ) + 24L21ηt−1 ∥st ∥ . Since at+1 = cηt2 and
+     cκ 3
+        
+w ≥ 4L    , we have that for all t
+
+                                           cηt κ     cκ
+                                 at+1 ≤      1/3
+                                                 ≤        ≤ 1.
+                                           w       4Lw1/3
+                                       2              2
+Then, we first consider ηt−1 ∥st+1 ∥ − ηt−1
+                                        −1
+                                            ∥st ∥ . Using Lemma A.3, we obtain
+  h                           i
+               2            2
+ E ηt−1 ∥st+1 ∥ − ηt−1
+                   −1
+                       ∥st ∥
+  "                           2               2
+      a2          (1 − at+1 ) 1 + 4L2 ηt2 ∥st ∥                 2                    2
+≤E 2 t+1 G2t+1 +                                 + 4 (1 − at+1 ) L2 ηt ∥grad ψ (xt )∥
+        ηt                      ηt
+            #
+          2
+    ∥st ∥
+ −
+    ηt−1
+    a2                                                      2                       2
+≤E[2 t+1 G2t+1 + ηt−1 (1 − at+1 ) 1 + 4L2 ηt2 − ηt−1
+                                                 −1
+                                                       ∥st ∥ + 4L2 ηt ∥grad ψ (xt )∥ ].
+                                                    
+     ηt         |                    {z                     } |          {z         }
+   | {z }                            Bt                                  Ct
+          At
+                                                27
+
+
+
+
+                       This manuscript is for review purposes only.
+    Let us focus on the terms of this expression individually. For the first term, At ,
+observing that w ≥ 2G2 ≥ G2 + G2t+1 , we have
+                 T            T                        T
+                 X            X                       X    2κ3 c2 G2t+1
+                       At =         2c2 ηt3 G2t+1 =           Pt        2
+                 t=1          t=1                     t=1 w +     i=1 Gi
+                              T                              T +1
+                                                                                      !
+                              X 2κ3 c2 G2t+1      3 2
+                                                             X    G2t
+                         ≤             t+1 2  ≤ 2κ c  ln 1 +
+                                                                  G2
+                                2
+                                    P
+                           t=1 G +     i=1 Gi                t=1
+                         ≤ 2κ3 c2 ln(T + 2),
+
+where in the second to last inequality we used Lemma 4 in [11]. For the second term
+Bt , we have
+                                              2                                  2
+Bt ≤ ηt−1 − ηt−1
+               −1
+                  + ηt−1 4L2 ηt2 − at+1 ∥st ∥ ≤ ηt−1 − ηt−1
+                                                         −1
+                                                             + ηt 4L2 − c ∥st ∥ .
+                                                                         
+
+                            1
+    Let us estimate η1t − ηt−1 . Using the concavity of x1/3 , we have (x + y)1/3 ≤
+x1/3 + yx−2/3 /3. Therefore:
+                               !1/3                                   !1/3 
+                          t                                t−1
+  1      1     1       X
+                              2
+                                                           X                              G2t
+     −      =       w+       Gi      −            w+             G2i       ≤                       2/3
+  ηt   ηt−1    κ                                                                         Pt−1  2
+                         i=1                               i=1                  3κ w +     i=1 Gi
+
+                           G2t                       G2t
+             ≤                       2/3
+                                           ≤                 2/3
+                             Pt                      Pt
+                 3κ w − G2 + i=1 G2i         3κ w/2 + i=1 G2i
+                       22/3 G2t         22/3 G2 2    22/3 G2        G2
+             ≤                        ≤        η t ≤         η t ≤      ηt ,
+                       Pt       2/3     3κ3        12Lκ3         7Lκ3
+                 3κ w + i=1 G2i
+
+                   1
+                                                          
+where we use ηt ≤ 4L . Further, since c = 10L2 + G2 / 7Lκ3 , we have
+
+                      ηt 4L2 − c ≤ −6L2 ηt − G2 ηt / 7Lκ3 .
+                                                         
+
+                                           2
+Thus, we obtain Bt ≤ −6L2 ηt ∥st ∥ . Putting all this together yields:
+(B.2)                       !
+      T          2        2                        T
+  1 X ∥st+1 ∥        ∥st ∥      κ3 c2             X h ηt                  2   ηt      2
+                                                                                        i
+                   −          ≤       ln(T + 2) +         ∥grad ψ  (x t )∥  −    ∥st ∥    .
+12L2 t=1     ηt      ηt−1        6L2              t=1
+                                                        3                     2
+
+Now, we are ready to analyze the potential Φt . It follows from (B.1) that
+                    "                                                            !#
+                                                                               2
+                      ηt              2   ηt       2      1    ∥st+1 ∥2   ∥st ∥
+  E [Φt+1 − Φt ] ≤ E − ∥grad ψ (xt )∥ + ∥st ∥ +                         −           .
+                       2                   2            12L2      ηt      ηt−1
+
+Summing over t and using (B.2), we obtain
+                   T
+                        "                                                                                !#
+                                                                                                     2
+                  X          ηt             2  ηt     2       1                   ∥st+1 ∥2   ∥st ∥
+E [ΦT +1 − Φ1 ] ≤     E − ∥grad ψ (xt )∥ + ∥st ∥ +                                         −
+                  t=1
+                             2                  2          12L2                      ηt      ηt−1
+                    "                    T
+                                                              #
+                      κ3 c2             X ηt                2
+                ≤E          ln(T + 2) −       ∥grad ψ (xt )∥ .
+                      6L2               t=1
+                                            6
+                                                      28
+
+
+
+
+                       This manuscript is for review purposes only.
+Reordering the terms, we have
+       " T                      #
+                                                            κ3 c2
+        X                                                                   
+                              2
+     E       ηt ∥grad ψ (xt )∥ ≤ E 6 (Φ1 − ΦT +1 ) +              ln(T + 2)
+         t=1
+                                                            2L2
+                                                           h        i
+                                                                  2
+                                                         E ∥s1 ∥         κ3 c2
+                                  ≤ 6 (ψ (x1 ) − F ⋆ ) +      2
+                                                                      + 2 ln(T + 2)
+                                                           2L η0          L
+                                                           1/3 2       3 2
+                                                         w δ          κ c
+                                  ≤ 6 (ψ (x1 ) − F ⋆ ) +          + 2 ln(T + 2),
+                                                          2L2 κ        L
+where the last inequality
+                 hP        is given by the  i definition
+                                                   hP of d1 and η0 ini the algorithm.
+                    T                     2            T                  2
+Now, we relate E    t=1 ηt ∥grad ψ (xt )∥     to E     t=1 ∥grad ψ (xt )∥ . First, since ηt
+is decreasing,
+                 " T                      #      "     T
+                                                                           #
+                   X                    2
+                                                      X                  2
+               E      ηt ∥grad ψ (xt )∥ ≥ E ηT            ∥grad ψ (xt )∥
+                    t=1                                     t=1
+                              h                     1/3 2    3 2
+                                                                          i
+Therefore, if we set M = κ1 6 (ψ (x1 ) − ψmin ) + w2L2 κδ + κLc2 ln(T + 2) , to get
+
+         v                     2
+                                                               1/3 2    3 2
+          u T                         "                                               #
+          uX                  2         6 (ψ (x1 ) − F ⋆ ) + w2L2 κδ + κLc2 ln(T + 2)
+        Et     ∥grad ψ (xt )∥  ≤ E
+            t=1
+                                                              ηT
+(B.3)
+                                           
+                                                    
+                                                                  T
+                                                                        !1/3 
+                                        κM                       X
+                                                                      2
+                                   =E         ≤ E M w +             Gt      .
+                                        ηT                       t=1
+
+
+It follows from (4.13) that
+                                                                      2                       2
+(B.4)   G2t = ∥grad ψ (xt ) + grad ψ (xt , ξt ) − grad ψ (xt )∥ ≤ 2 ∥grad ψ (xt )∥ + 2δ 2 .
+
+Plugging this in (B.3) and using (a + b)1/3 ≤ a1/3 + b1/3 we obtain:
+                v
+                 u T                2
+                 uX               2
+              E t   ∥grad ψ (x )∥  t
+                    t=1
+                
+                              T
+                                         !1/3             T
+                                                                                     !1/3 
+                              X                           X                      2
+            ≤E M      w+2          δ2          +M    2         ∥grad ψ (xt )∥           
+                              t=1                         t=1
+                                          v
+                                            u T                 2/3 
+                          1/3              u X               2
+            ≤M w + 2T δ 2      + E 21/3 M t   ∥grad ψ (xt )∥  
+                                                                    
+                                                           t=1
+
+                                          vu T                 2/3
+                            1/3
+                                             u X               2
+            ≤M w + 2T δ 2       + 21/3 M E t
+                          
+                                                 ∥grad ψ (xt )∥  ,
+                                                           t=1
+
+                                      7→ xa for all a ≤ 1 to move expectations
+where we have used the concavity of x q
+                                        PT                 2
+inside the exponents. Now, define X =    t=1 ∥grad ψ (xt )∥ . Then the above can
+                                                 29
+
+
+
+
+                     This manuscript is for review purposes only.
+be rewritten as:
+                                            1/3
+                   (E[X])2 ≤ M w + 2T δ 2          + 21/3 M (E[X])2/3 .
+                                                          1/3
+Note that this implies that either (E[X])2 ≤ 2M w + T δ 2      , or (E[X])2 ≤ 2 ·
+ 1/3        2/3
+2 M (E[X]) . Solving for E[X] in these two cases, we obtain
+                                √                   1/6
+                       E[X] ≤       2M w + 2T δ 2          + 2M 3/4 .
+                                                PT                        √
+Finally, observe that by Cauchy-Schwarz we have t=1 ∥grad ψ (xt )∥ /T ≤ X/ T so
+that             " T                # √               1/6
+                   X ∥grad ψ (xt )∥     2M w + 2T δ 2      + 2M 3/4
+               E                     ≤            √
+                   t=1
+                           T                        T
+                                           √
+                                       w1/6 2M + 2M 3/4     2σ 1/3
+                                     ≤        √           + 1/3 ,
+                                                T            T
+where we used (a + b)1/3 ≤ a1/3 + b1/3 in the last inequality.
+
+
+
+
+                                           30
+
+
+
+
+                    This manuscript is for review purposes only.
+

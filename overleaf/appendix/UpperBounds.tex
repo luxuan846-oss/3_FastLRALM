@@ -61,7 +61,7 @@ F(\bx)-\frac{r_y}{2}L_h^2\le\Phi_{r_y}(\bx)\le F(\bx),
 \begin{proof}
 By~\eqref{eq:reduced-al-gradient} and~\eqref{eq:prox-multiplier},
 \(\nabla_{\blmbd}\calD_\rho(\bx,\blmbd)=(\bq(\bx,\blmbd)-\blmbd)/\rho\), so
-the dual update of \blue{Algorithm~\ref{alg:lralm}} reads
+the dual update of Algorithm~\ref{alg:lralm} reads
 \begin{equation}
 \blmbd^{k+1}
 =\Bigl(1-\frac\tau\rho-\frac\tau s\Bigr)\blmbd^k
@@ -70,7 +70,7 @@ the dual update of \blue{Algorithm~\ref{alg:lralm}} reads
 \label{eq:ub-dual-step}
 \end{equation}
 where \(\|\bq^k\|\le L_h\) because \(\bq^k\in\partial h(\by^{k+1})\) and \(h\)
-is \(L_h\)-Lipschitz. Notice that \blue{Algorithm~\ref{alg:lralm}} and
+is \(L_h\)-Lipschitz. Notice that Algorithm~\ref{alg:lralm} and
 \cite[Algorithm~3]{li2026smoothing} have the same update order (old multiplier
 in the primal step, new primal iterate in the dual and center steps); whenever
 \(\|\blmbd^k\|\le L_h\), every multiplier lies in the interior of \(\mathcal Y\)

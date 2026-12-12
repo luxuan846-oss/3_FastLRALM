@@ -1,0 +1,1551 @@
+                                               A Fixed-Penalty Linearized Augmented Lagrangian Method with
+                                                                Classical Multiplier Updates
+                                                          Benqi Liu1         Kangkang Deng2              Zichen Wang3          Zaiwen Wen1,∗
+                                                1
+                                                    Beijing International Center for Mathematical Research, Peking University, Beijing 100871, China
+                                                                                  bqliu@pku.edu.cn, wenzw@pku.edu.cn
+
+
+
+
+arXiv:2608.19847v1 [math.OC] 20 Aug 2026
+                                                        2
+                                                          College of Science, National University of Defense Technology, Changsha 410073, China
+                                                                                         freedeng1208@gmail.com
+                                                               3
+                                                                 School of Mathematical Sciences, Peking University, Beijing 100871, China
+                                                                                      zichenwang25@stu.pku.edu.cn
+                                                                                   ∗
+                                                                                     Corresponding author: Zaiwen Wen
+
+
+
+                                                                                                Abstract
+                                                         Augmented Lagrangian methods are effective for nonlinear equality-constrained optimization,
+                                                     but solving their nonlinear primal subproblems can be expensive. For smooth nonconvex
+                                                     problems with deterministic or stochastic objectives, we propose a nonlinear-residual linearized
+                                                     augmented Lagrangian method (NR-LALM) that replaces this subproblem by a regularized
+                                                     Gauss–Newton-type step while retaining the classical multiplier update based on the nonlinear
+                                                     constraint residual. The resulting step is computed from one symmetric positive-definite linear
+                                                     system, but the mismatch between the linearized primal model and the nonlinear-residual
+                                                     update produces a quadratic constraint-linearization error in the multiplier identity. We show
+                                                     that this error can be controlled under local regularity; multiplier boundedness and trajectory
+                                                     localization are derived rather than assumed. With fixed, accuracy-independent parameters,
+                                                     deterministic NR-LALM finds an ε-approximate Karush–Kuhn–Tucker (KKT) pair in O(ε−2 )
+                                                     iterations and first-order oracle evaluations. For stochastic objectives, a projected stochastic
+                                                     path-integrated differential estimator with safeguarded restarts requires, in expectation, O(ε−3 )
+                                                     stochastic-gradient evaluations and O(ε−2 ) constraint and Jacobian evaluations. Compactness
+                                                     and a Kurdyka–Lojasiewicz condition further yield finite-length convergence of the deterministic
+                                                     primal–dual sequence. An optional minimum-norm second-order correction reduces the constraint-
+                                                     linearization error from second to fourth order without changing the complexity orders. All
+                                                     theoretical results are formalized in Lean 4. Numerical experiments confirm the predicted
+                                                     error orders and show favorable performance on high-dimensional deterministic and stochastic
+                                                     problems.
+
+                                           Keywords. augmented Lagrangian method, nonlinear equality constraints, fixed penalty parameter,
+                                           iteration complexity, stochastic optimization
+                                           Mathematics Subject Classification. 90C30, 90C15, 65K05
+
+
+                                           1        Introduction
+                                           We study the nonlinear equality-constrained problem
+
+                                                                                 min f (x)      subject to      c(x) = 0,                                 (1.1)
+                                                                                x∈Rn
+
+
+                                                                                                     1
+where f : Rn → R may be nonconvex and c : Rn → Rm may be nonlinear; we also allow stochastic ob-
+jectives f (x) = E[F (x; ξ)] with deterministic constraints. We write ∇c(x) := (∇c1 (x), . . . , ∇cm (x)) ∈
+Rn×m . Introduced by Hestenes and Powell in 1969 [16, 20], the augmented Lagrangian method
+(ALM) has become a standard framework for constrained optimization [5, 19, 21]. For ρ > 0, ALM
+approximately minimizes the augmented Lagrangian before applying λk+1 = λk + ρc(xk+1 ), but
+its primal subproblem is generally nonlinear and expensive. Linearizing the smooth terms with a
+quadratic proximal term reduces it to one symmetric positive-definite system. With pk := xk+1 − xk ,
+local Lipschitz continuity of ∇c gives c(xk+1 ) = c(xk ) + ∇c(xk )⊤ pk + O(∥pk ∥2 ). The classical
+update therefore yields a quadratically perturbed multiplier identity rather than the exact identity
+of a linearized-residual update. Alacaoglu and Wright [1] asked whether deterministic ALM for
+nonlinearly constrained nonconvex problems can attain the best-known O(ε−3 ) complexity with a
+fixed, accuracy-independent penalty and large dual steps. We ask whether this perturbation can be
+controlled without assumed multiplier or trajectory bounds while retaining complexity guarantees
+in the deterministic and stochastic settings.
+
+1.1    A linearized ALM with nonlinear-residual updates
+We propose the nonlinear-residual linearized augmented Lagrangian method (NR-LALM). For fixed
+ρ, β > 0, its deterministic iteration is
+
+                   βIn + ρ∇c(xk )∇c(xk )⊤ pk = −∇f (xk ) − ∇c(xk ) λk + ρc(xk ) ,
+                                                                              
+
+                                          xk+1 = xk + pk ,       λk+1 = λk + ρc(xk+1 ).
+
+The coefficient matrix is symmetric positive definite (SPD), and each iteration uses one objective
+gradient, one constraint Jacobian, one new constraint residual, and one SPD solve, with no nonlinear
+inner subproblem. Let dk := c(xk+1 ) − c(xk ) − ∇c(xk )⊤ pk . Local Lipschitz continuity gives
+∥dk ∥ = O(∥pk ∥2 ), and the primal equation yields ∇f (xk ) + ∇c(xk )λk+1 + βpk = ρ∇c(xk )dk . Thus
+the nonlinear-residual update creates a quadratic perturbation that must be controlled without
+assuming multiplier or trajectory boundedness. Our contributions are as follows.
+ 1. We give an affirmative answer, within the linearized augmented Lagrangian framework, to the
+     open question raised by Alacaoglu and Wright [1] concerning a fixed, accuracy-independent
+     penalty and large dual steps. For smooth nonconvex problems with nonlinear equality constraints,
+     deterministic NR-LALM retains the classical multiplier update and finds an ε-approximate
+     Karush–Kuhn–Tucker (KKT) pair in O(ε−2 ) iterations and first-order oracle calls. This improves
+     on the O(ε−3 ) target in that question.
+ 2. We derive, rather than assume, multiplier boundedness and trajectory localization. Under local
+    smoothness, a uniform linear independence constraint qualification (LICQ), and the stated
+    parameter and localization conditions, we control the quadratic perturbation in the multiplier
+    identity and establish Lyapunov descent, from which both conclusions follow. Under compactness
+    and a Kurdyka–Lojasiewicz (KL) condition, we further show that the full primal–dual sequence
+    has finite length and converges to a KKT pair.
+ 3. For stochastic objectives, a projected stochastic path-integrated differential estimator (SPIDER)
+    with safeguarded restarts yields expected O(ε−3 ) stochastic-gradient complexity and O(ε−2 )
+    constraint/Jacobian complexity. We also introduce an optional minimum-norm second-order
+    correction (SOC), which reduces the constraint linearization error from second to fourth order.
+    Replacing the base constants by their corrected counterparts extends the deterministic and
+    stochastic results to NR-LALM+SOC; its sufficient parameter region can strictly contain that
+    of NR-LALM.
+
+                                                    2
+ 4. We formally verify all theoretical results in the manuscript using Lean 4 and manually check that
+    each formal statement faithfully represents its natural-language counterpart. The complete Lean
+    development is available in the public repository1 and can also be checked through the ReasLab
+    project2 . For principal results, the manuscript includes direct links to the corresponding Lean
+    declarations.
+
+1.2     Related work
+Deterministic nonlinear ALM analyses include inexact frameworks [22, 15, 6] and the proximal
+ALM (ProxAL) [26], all of which retain nonlinear primal subproblems. The linearized augmented
+Lagrangian method (L-AL) [11] is closest: its fully linearized model uses backtracking, dynamic
+regularization, and a linearized-residual update. Perturbed linearized ALM employs a scaled dual
+update for nonsmooth composite objectives [12], while Zhu and Li [27] study related first-order
+schemes under local regularity. NR-LALM retains the classical update based on c(xk+1 ) and
+therefore produces the quadratic perturbation analyzed in Section 2.
+    For stochastic objectives, the single-loop quadratic penalty method (QPM) uses no multiplier
+recursion and an increasing penalty, attaining e  O(ε−4 ) sample complexity [1]. The momentum-
+based linearized augmented Lagrangian method (MLALM) combines recursive momentum with
+a nonlinear-residual update [24], whereas the Fletcher stochastic ALM uses a multiplier map and
+tangential–normal steps [9]. Further alternatives include variance-reduced penalties under a global
+error bound [18] and stochastic sequential quadratic programming [4, 10]. Table 1.1 summarizes the
+differences; O
+             e hides logarithmic factors, D and S denote deterministic and stochastic settings, CG
+denotes conjugate gradient, and stochastic bounds are in expectation.
+
+                            Table 1.1: Comparison with representative methods.
+Method          Primal update            Dual update Penalty           Complexity                      Main assumptions
+ProxAL [26]     Inexact nonlinear        Nonlinear    ρ = Ω(ε−η ),     D: O(εη−2 ) outer; O(ε−11/2 )   Compact penalized level sets;
+                solve                     c(xk+1 )    η ∈ [0, 2]       Newton–CG (η = 1)               uniform LICQ
+                                                                             √
+L-AL [11]       One SPD solve per        Linearized   Fixed ρ          D: O( ρ ε−2 ) Jacobian          Compact penalized level sets;
+                trial                     residual                     evaluations                     uniform LICQ
+Single-loop     Projected                  None       Increasing          O(ε−4 )
+                                                                       S: e                            Mean-squared smoothness;
+QPM [1]         stochastic-gradient                   ρk ≍ k1/4                                        bounded data; uniform
+                step                                                                                   regularity
+MLALM [24]      Stochastic                Nonlinear   Runwise fixed;   S: O(ε−4 ); O(ε−3 ) with
+                                                                       √                               Mean-squared smoothness;
+                proximal-gradient step     c(xk+1 )   horizon-            ε-feasible start and O(ε)    constraint qualification
+                                                      dependent        initial error
+Variance-     Projected stochastic     None           Increasing ρk        e −3 ) (recursive) or
+                                                                       S: O(ε                          Global error bound (θ ≥ 1);
+reduced       penalty-gradient step                                    O(ε−4 ) (Polyak), θ = 1
+                                                                        e                              average or Lipschitz
+penalty [18]                                                                                           smoothness
+Fletcher      Stochastic            Map λ(x); no Adaptive merit S: O(ε−3 ) total                       Mean-squared smoothness;
+stochastic    tangential–normal      recursion parameter        stochastic-oracle calls                Lipschitz Hessians; strong
+ALM [9]       step                                                                                     LICQ
+NR-LALM (this One SPD solve per      Nonlinear Fixed;           D: O(ε−2 ) iterations and              Local smoothness/uniform
+paper)        iteration               c(xk+1 )   accuracy-      first-order calls; S: O(ε−3 )          LICQ; regularity-region buffer
+                                                 independent                                           and initialization;
+                                                                gradients and O(ε−2 )                  mean-squared smoothness;
+                                                                constraint/Jacobian calls              exact-set restart safeguard
+
+
+
+1.3     Organization
+Section 2 develops the deterministic analysis, and Section 3 treats the stochastic method. The
+optional correction is studied in Section 4; numerical results and conclusions appear in Sections 5
+and 6.
+  1
+      https://github.com/optpku/ReasBook/tree/v4.32.2/ReasBook/Papers/TR_LALM_theory
+  2
+      https://reaslab.io/share/w58YAU-8Rh-x_M7Xshn5WwR6df839.MTc.YWxs
+
+
+
+
+                                                                   3
+2     Deterministic linearized augmented Lagrangian method
+This section develops the deterministic analysis of NR-LALM. We first define approximate stationar-
+ity, state the local regularity assumptions, and present the algorithm and its preliminary estimates.
+We then establish Lyapunov descent and trajectory localization, derive the O(ε−2 ) complexity
+bound, and prove full-sequence convergence under compactness and a KL condition.
+
+2.1   Stationarity and local regularity assumptions
+Unless otherwise stated, vector norms are Euclidean and matrix norms are spectral. For ρ > 0 and
+λ ∈ Rm , define Lρ (x, λ) := f (x) + ⟨λ, c(x)⟩ + (ρ/2) ∥c(x)∥2 . The following assumptions are imposed
+on an open set U. We do not assume that the generated iterates lie in this set; that property is
+proved in Theorem 2.10.
+Assumption 2.1. [Lean source, L34] There exist a nonempty open set U ⊆ Rn on which f and
+c are continuously differentiable, a scalar f ∈ R, and positive constants G, Lf , M, Lc , σ with the
+following properties:
+   (i) f (x) ≥ f , ∥∇f (x)∥ ≤ G, and ∥∇f (x) − ∇f (y)∥ ≤ Lf ∥x − y∥ for all x, y ∈ U;
+ (ii) ∥∇c(x)∥ ≤ M and ∥∇c(x) − ∇c(y)∥ ≤ Lc ∥x − y∥ for all x, y ∈ U;
+ (iii) ∥∇c(x)u∥ ≥ σ ∥u∥ for all x ∈ U and u ∈ Rm .
+   Condition (iii) is uniform LICQ on U and, in particular, implies m ≤ n. The first-order KKT
+conditions are ∇f (x) + ∇c(x)λ = 0 and c(x) = 0. Since approximate stationarity depends on the
+multiplier, we distinguish a primal point that admits an approximate multiplier from an explicitly
+specified primal–dual pair, following standard terminology for nonlinear equality constraints [26, 11].
+Definition 2.2. [Lean source, L31] Given ε ≥ 0, a point x is an ε-KKT point of problem (1.1) if
+there exists λ ∈ Rm such that
+                              ∥∇f (x) + ∇c(x)λ∥ ≤ ε,        ∥c(x)∥ ≤ ε.
+A specified pair (x, λ) satisfying these inequalities is called an ε-KKT pair. For ε = 0, we call x a
+KKT point and (x, λ) a KKT pair.
+    For subsequent estimates, define the aggregate KKT residual
+                                                                1/2
+                         R(x, λ) := ∥∇f (x) + ∇c(x)λ∥2 + ∥c(x)∥2      .                          (2.1)
+
+Hence R(x,
+         √λ) ≤ ε implies that (x, λ) is an ε-KKT pair. Conversely, every ε-KKT pair satisfies
+R(x, λ) ≤ 2 ε; this fixed factor does not affect any complexity order.
+
+2.2   Algorithm and preliminary estimates
+We now present the deterministic NR-LALM iteration. For fixed parameters ρ, β > 0, the primal
+step pk is obtained by solving the linearized augmented-Lagrangian subproblem
+                              D                        E ρ                     2 β
+          minn ⟨∇f (xk ), p⟩ + λk , c(xk ) + ∇c(xk )⊤ p +   c(xk ) + ∇c(xk )⊤ p + ∥p∥2 .
+          p∈R                                             2                      2
+Because β > 0, this subproblem is strongly convex and hence has a unique minimizer. Algorithm 2.1
+combines this primal step with the classical multiplier update based on the nonlinear constraint
+residual c(xk+1 ).
+
+                                                  4
+Algorithm 2.1 Fixed-penalty NR-LALM
+[Lean source, L143]
+Require: x0 , λ0 , fixed ρ > 0, and fixed proximal coefficient β > 0.
+ 1: for k = 0, 1, 2, . . . do
+ 2:    Compute the linearized augmented-Lagrangian step pk from
+
+                        βIn + ρ∇c(xk )∇c(xk )⊤ pk = −∇f (xk ) − ∇c(xk )(λk + ρc(xk )).
+                                              
+
+
+ 3:    Set xk+1 = xk + pk .
+ 4:    Perform the classical ALM multiplier update
+
+                                           λk+1 = λk + ρc(xk+1 ).
+
+ 5: end for
+
+    After the initial evaluation of c(x0 ), each iteration evaluates ∇f (xk ), ∇c(xk ), and the new
+constraint residual c(xk+1 ), and solves one Jacobian-induced symmetric positive-definite system.
+Thus no nonlinear inner subproblem is required. When m ≪ n, the Woodbury identity reduces this
+solve to an m × m positive-definite system. We count exact linear-system solves separately from
+oracle evaluations; this count does not represent their arithmetic or Krylov cost.
+    The primal model uses c(xk ) + ∇c(xk )⊤ pk , whereas the multiplier update uses c(xk+1 ). Define
+the constraint linearization error by dk := c(xk+1 ) − c(xk ) − ∇c(xk )⊤ pk . Combining the first-order
+optimality condition of the primal model with the classical multiplier update gives
+
+                              ∇f (xk ) + ∇c(xk )λk+1 + βpk = ρ∇c(xk )dk .                        (2.2)
+
+Whenever [xk , xk+1 ] ⊂ U , the fundamental theorem of calculus gives
+                                    Z 1
+                               dk =     [∇c(xk + tpk ) − ∇c(xk )]⊤ pk dt.
+                                      0
+
+Hence, by the Lipschitz continuity of ∇c,
+                                                                     Lc
+                                   ∥dk ∥ ≤ κlin ∥pk ∥2 ,   κlin :=      .                        (2.3)
+                                                                     2
+    Thus the classical update introduces a quadratic perturbation into the multiplier identity that
+would be exact under a linearized residual update. We say that the iterates remain in the regularity
+region up to iteration N if [xk , xk+1 ] ⊂ U for 0 ≤ k ≤ N − 1. Requiring the entire line segment
+between successive iterates, rather than only its endpoints, to lie in U permits the use of the local
+Taylor estimates. This condition is automatic when U = Rn ; under the conditions stated below,
+Theorem 2.10 shows that it holds for every N .
+    For the fixed parameters β, ρ > 0 and auxiliary constants ∆, Λ > 0, define
+                            Lf                     ρ
+                 Cmod :=       + κlin (3Λ + ρM ∆) + κ2lin ∆2 , Ap := β + ρM κlin ∆,
+                             2                     2
+                                                     4
+                      Bp := Ap + Lf + Lc Λ, Cλ,p := 2 max{A2p , Bp2 }.
+                                                    σ
+Here Cmod collects the error terms in the primal-descent estimate; Ap and Bp are the coefficients
+of ∥pk ∥ and ∥pk−1 ∥, respectively, in the multiplier-increment estimate; and Cλ,p is the resulting
+coefficient in the squared multiplier-increment bound.
+
+                                                     5
+Assumption 2.3. [Lean source, L174] The fixed algorithmic parameters β, ρ > 0 and auxiliary
+constants ∆, Λ > 0 are independent of the target accuracy and satisfy
+
+                 G + β∆ + ρM κlin ∆2        G    3M Λ                     3β            8Cλ,p
+           Λ≥                        ,        +          ≤ ∆,    Cmod ≤      ,    ρ≥          .   (2.4)
+                         σ                  β   β + ρσ 2                   8             β
+The initial pair also satisfies ∥λ0 ∥ ≤ Λ and ρ ∥c(x0 )∥ ≤ Λ.
+    Together, the inequalities in (2.4) yield the step and multiplier bounds and the Lyapunov descent
+estimate used below. They are sufficient analytical conditions rather than a parameter-selection
+rule. The next proposition shows that they are jointly feasible with fixed, accuracy-independent
+parameters.
+Proposition 2.4. [Lean source, L381] Under Assumption 2.1, there exist constants ∆ > 0, τρ > 0,
+and β0 > 0 such that, for every fixed β ≥ β0 , setting ρ = τρ β, there is a Λ > 0 for which all
+inequalities in (2.4) hold. The resulting tuple (∆, β, ρ, Λ) is independent of the target accuracy.
+Proof. Choose τρ > max{32/σ 2 , 6M/σ 3 } and, for ∆ > 0, set
+                                            (                              )
+                                                             Lc ∆(1 + a∆ ) 2
+                                                          
+                                    4                 2
+         a∆ := τρ M κlin ∆, H∆ := 2 max (1 + a∆ ) , 1 + a∆ +                  .
+                                   σ                              σ
+
+Since a∆ → 0 and H∆ → 4/σ 2 < τρ /8, choose ∆ > 0 so that
+                                                           
+                                                    6         τρ         1
+               a∆ ≤ 1,    H∆ < τρ /8,      κlin ∆     + τρ M + κ2lin ∆2 ≤ .                       (2.5)
+                                                    σ         2          8
+
+Now set ρ = τρ β and Λ := (G + β∆ + ρM κlin ∆2 )/σ. With this definition of Λ, verification of (2.4)
+reduces, as β → ∞, to
+                                     
+                    1 G       3M Λ          3M (1 + a∆ )
+                          +             −→                  < 1,
+                    ∆ β      β + ρσ 2        σ(1 + τρ σ 2 )
+                                                    
+                    Cmod                    6               τρ             1
+                          ≤ o(1) + κlin ∆     + τρ M + κ2lin ∆2 ≤ o(1) + ,
+                      β                     σ               2              8
+                    Cλ,p            τρ
+                         −→ H∆ < .
+                     β2              8
+Thus, for all sufficiently large β, all conditions in (2.4) hold. Increasing a fixed threshold β0 if
+necessary completes the proof, with every choice independent of ε.
+
+    The proof gives the following order of choice: fix τρ above the stated threshold, choose ∆ > 0
+sufficiently small and β > 0 sufficiently large, and then set ρ = τρ β and Λ = (G + β∆ + ρM κlin ∆2 )/σ.
+These choices depend only on the constants in Assumption 2.1 and are independent of the target
+accuracy ε. The initialization requirement in Assumption 2.3 remains separate. We next specify a
+level set on which the preceding conditional estimates ensure that all subsequent iterates remain in
+U.
+    For S ⊆ Rn and r ≥ 0, write Nr (S) := {y ∈ Rn : dist(y, S) ≤ r}. Define
+
+                                            4Λ2 Cλ,p 2                           Λ2
+                     Φ1 := f (x0 ) + G∆ +      +    ∆ ,         Hdet := Φ1 +        .             (2.6)
+                                             ρ   ρ                               2ρ
+Set Sdet := {x ∈ Rn : f (x) ≤ Hdet , ∥c(x)∥ ≤ 2Λ/ρ}.
+
+                                                   6
+Assumption 2.5. [Lean source, L78] The closed ∆-neighborhood of Sdet is contained in the regu-
+larity region: N∆ (Sdet ) ⊂ U.
+
+    This condition is automatic when U = Rn . More generally, it suffices that the bounds in
+Assumption 2.1 hold on an open set containing the closed ∆-neighborhood of Sdet ; no global
+regularity is required. The initialization in Assumption 2.3 holds, in particular, whenever x0 is
+feasible and λ0 = 0. The following lemma derives uniform step and multiplier bounds up to any
+iteration for which the iterates remain in the regularity region.
+
+Lemma 2.6. [Lean source, L373] Suppose that Assumptions 2.1 and 2.3 hold, and let N ≥ 1. If
+the NR-LALM iterates remain in the regularity region up to iteration N , then
+
+                     ∥pk ∥ ≤ ∆    (0 ≤ k ≤ N − 1),         ∥λk ∥ ≤ Λ   (0 ≤ k ≤ N ).
+
+Proof. For any A ∈ Rn×m ,
+
+                              (βIn + ρAA⊤ )−1 A = A(βIm + ρA⊤ A)−1 .
+
+The primal-step equation and uniform LICQ therefore give
+                                            G     M
+                                  ∥pk ∥ ≤     +          ∥λk + ρc(xk )∥ .                           (2.7)
+                                            β   β + ρσ 2
+
+At k = 0, Assumption 2.3 gives ∥λ0 + ρc(x0 )∥ ≤ 2Λ. Hence (2.7) and (2.4) imply ∥p0 ∥ ≤ ∆.
+Moreover, by (2.2), (2.3), and uniform LICQ,
+
+                                  σ ∥λ1 ∥ ≤ G + β∆ + ρM κlin ∆2 ≤ σΛ.
+
+Now suppose that ∥λk−1 ∥ , ∥λk ∥ ≤ Λ. The multiplier update yields
+
+                   ρc(xk ) = λk − λk−1 ,        ∥λk + ρc(xk )∥ = ∥2λk − λk−1 ∥ ≤ 3Λ.
+
+Thus (2.7) and (2.4) give ∥pk ∥ ≤ ∆. Applying (2.2), (2.3), and uniform LICQ once more gives
+
+                                 σ ∥λk+1 ∥ ≤ G + β∆ + ρM κlin ∆2 ≤ σΛ.
+
+The conclusion follows by induction.
+
+   Here Λ is an a priori analysis constant, but Lemma 2.6 proves—rather than assumes—that every
+multiplier up to any iteration for which the iterates remain in the regularity region satisfies this
+bound.
+
+2.3    Lyapunov descent and trajectory localization
+The primal step decreases the augmented Lagrangian before the multiplier update, whereas the
+classical multiplier update adds a nonnegative term. The next two lemmas quantify these two effects.
+Their combination yields a decreasing Lyapunov function (2.10), which is then used to establish
+trajectory localization.
+
+Lemma 2.7. [Lean source, L316] Under Assumptions 2.1 and 2.3, for any k ≥ 0 such that the
+iterates remain in the regularity region up to iteration k + 1, we have Lρ (xk+1 , λk ) ≤ Lρ (xk , λk ) −
+(β/2) ∥pk ∥2 .
+
+
+                                                     7
+Proof. Using the Lf -smoothness of f ,
+
+                                 c(xk+1 ) = c(xk ) + ∇c(xk )⊤ pk + dk ,
+
+and the inner product of the model optimality condition with pk , we obtain
+                                                     
+                                                   Lf            ρ               2
+           Lρ (xk+1 , λk ) − Lρ (xk , λk ) ≤ − β −      ∥pk ∥2 −    ∇c(xk )⊤ pk
+                                                    2            2
+                                              D                                E ρ
+                                             + λk + ρc(xk ) + ρ∇c(xk )⊤ pk , dk + ∥dk ∥2 .
+                                                                                  2
+By Lemma 2.6 and (2.3),
+                             D                               E ρ
+                             λk + ρc(xk ) + ρ∇c(xk )⊤ pk , dk + ∥dk ∥2
+                                                               2
+                             h                   ρ 2 2i        2
+                            ≤ κlin (3Λ + ρM ∆) + κlin ∆ ∥pk ∥ .
+                                                 2
+Therefore, by the definition of Cmod ,
+                                                                              5β
+                  Lρ (xk+1 , λk ) − Lρ (xk , λk ) ≤ (−β + Cmod ) ∥pk ∥2 ≤ −      ∥pk ∥2 ,
+                                                                               8
+where the last inequality follows from (2.4). The result follows since 5β/8 ≥ β/2.
+
+   The dual update changes the augmented Lagrangian by
+                                                                 1
+                         Lρ (xk+1 , λk+1 ) − Lρ (xk+1 , λk ) =     ∥λk+1 − λk ∥2 .           (2.8)
+                                                                 ρ
+Thus the multiplier update contributes a nonnegative term. To absorb this term into the primal
+decrease, we next bound the multiplier increment by the two most recent primal steps.
+
+Lemma 2.8. [Lean source, L286] Under Assumptions 2.1 and 2.3, for any k ≥ 1 such that the
+iterates remain in the regularity region up to iteration k + 1, the following bound holds:
+
+                              ∥λk+1 − λk ∥2 ≤ Cλ,p ∥pk ∥2 + ∥pk−1 ∥2 .
+                                                                       
+                                                                                           (2.9)
+
+Proof. Subtracting (2.2) at k − 1 from that at k gives
+                                                      
+         ∇c(xk )(λk+1 − λk ) = − ∇f (xk ) − ∇f (xk−1 ) − β(pk − pk−1 )
+                                                     
+                               − ∇c(xk ) − ∇c(xk−1 ) λk + ρ∇c(xk )dk − ρ∇c(xk−1 )dk−1 .
+
+The objective-gradient difference is bounded by Lf ∥pk−1 ∥, the Jacobian-difference term by
+Lc Λ ∥pk−1 ∥, and each remainder term by ρM κlin ∆ ∥pj ∥ for j = k − 1, k. Uniform LICQ therefore
+gives σ ∥λk+1 − λk ∥ ≤ Ap ∥pk ∥ + Bp ∥pk−1 ∥. Squaring and using the definition of Cλ,p proves
+(2.9).
+
+    The estimate (2.9) contains the lagged step ∥pk−1 ∥2 . To absorb this term when combining the
+primal decrease with (2.8), we add a one-step memory term to the augmented Lagrangian and
+define, for k ≥ 1,
+                                                       Cλ,p
+                                 Φk := Lρ (xk , λk ) +      ∥pk−1 ∥2 .                      (2.10)
+                                                        ρ
+
+
+                                                    8
+Theorem 2.9. [Lean source, L97, L136] Suppose Assumptions 2.1 and 2.3 hold, and let N ≥ 2. If
+the iterates remain in the regularity region up to iteration N , then, for 1 ≤ k ≤ N − 1,
+                                                           β
+                                        Φk+1 ≤ Φk −          ∥pk ∥2 .                           (2.11)
+                                                           4
+Moreover,
+                                                  Λ2
+                                  Φk ≥ Φ := f −              for 1 ≤ k ≤ N.                     (2.12)
+                                                  2ρ
+Proof. Combine Lemma 2.7, (2.8), and Lemma 2.8, and then add the potential term in (2.10). This
+gives
+                                                      
+                                            β 2Cλ,p
+                            Φk+1 ≤ Φk + − +              ∥pk ∥2 .
+                                            2      ρ
+The conditions in (2.4) imply 2Cλ,p /ρ ≤ β/4, proving (2.11).
+   For the lower bound, completing the square gives ⟨λk , c(xk )⟩ + (ρ/2) ∥c(xk )∥2 ≥ − ∥λk ∥2 /(2ρ) ≥
+−Λ2 /(2ρ). The second term in (2.10) is nonnegative, so (2.12) follows.
+
+   The Lyapunov inequality above is conditional on the iterates remaining in the regularity region.
+The following result uses Assumption 2.5 to verify this condition for every iteration.
+Theorem 2.10. [Lean source, L276, L767] Let Assumptions 2.1, 2.3, and 2.5 hold, and run NR-
+LALM in Algorithm 2.1. Then NR-LALM is well defined for every k, [xk , xk+1 ] ⊂ U for every
+k ≥ 0, and
+               ∥pk ∥ ≤ ∆, ∥λk ∥ ≤ Λ, xk ∈ Sdet (k ≥ 0), Φk ≤ Φ1 (k ≥ 1).              (2.13)
+Proof. By Assumption 2.5,
+
+                    xk ∈ Sdet ,    ∥pk ∥ ≤ ∆    =⇒         [xk , xk+1 ] ⊂ N∆ (Sdet ) ⊂ U .      (2.14)
+
+The initialization conditions and (2.6) give x0 ∈ Sdet . Moreover, (2.7) and (2.4) give ∥p0 ∥ ≤ ∆.
+Hence (2.14) gives [x0 , x1 ] ⊂ U , and (2.2)–(2.3) give ∥λ1 ∥ ≤ Λ. Moreover,
+
+                                      ρ ∥c(x1 )∥ = ∥λ1 − λ0 ∥ ≤ 2Λ,
+
+and therefore
+                                                       4Λ2 Cλ,p 2
+                             Φ1 ≤ f (x0 ) + G∆ +          +    ∆ = Φ1 .
+                                                        ρ   ρ
+Completing the square in the augmented Lagrangian gives f (x1 ) ≤ Φ1 + Λ2 /(2ρ) ≤ Hdet ; hence
+x1 ∈ Sdet .
+     Suppose now that the claims hold through some k ≥ 1. Since ρc(xk ) = λk − λk−1 , we
+have ∥λk + ρc(xk )∥ ≤ 3Λ. Thus (2.7) and (2.4) give ∥pk ∥ ≤ ∆. The implication (2.14) gives
+[xk , xk+1 ] ⊂ U, and (2.2)–(2.3) give ∥λk+1 ∥ ≤ Λ. Therefore ρ ∥c(xk+1 )∥ = ∥λk+1 − λk ∥ ≤ 2Λ.
+Finally, Theorem 2.9 yields
+                                         Φk+1 ≤ Φk ≤ Φ1 ,
+and completing the square once more gives
+                                                            Λ2
+                                     f (xk+1 ) ≤ Φk+1 +        ≤ Hdet .
+                                                            2ρ
+Thus xk+1 ∈ Sdet . The conclusion follows by induction.
+
+                                                       9
+2.4   Complexity and full-sequence convergence
+The KKT residual can be controlled by two consecutive primal steps. Combining this estimate with
+the Lyapunov descent inequality yields the deterministic complexity result. We then establish finite
+length and full-sequence convergence under compactness and the KL property. For the generated
+primal–dual pairs, write Rk := R(xk , λk ).
+
+Lemma 2.11. [Lean source, L237] Under Assumptions 2.1 and 2.3, let N ≥ 2 and suppose that
+the deterministic NR-LALM iterates remain in the regularity region up to iteration N . Then
+R2k+1 ≤ CR (∥pk ∥2 + ∥pk−1 ∥2 ) for 1 ≤ k ≤ N − 1, where Cs := β + ρM κlin ∆ + Lf + Lc Λ and
+CR := Cs2 + Cλ,p /ρ2 .
+
+Proof. To bound the stationarity residual at (xk+1 , λk+1 ), we combine (2.2) with the objective-
+gradient and Jacobian differences:
+
+            ∇f (xk+1 ) + ∇c(xk+1 )λk+1
+                                                                              
+             = −βpk + ρ∇c(xk )dk + ∇f (xk+1 ) − ∇f (xk ) + ∇c(xk+1 ) − ∇c(xk ) λk+1 .
+
+Using (2.3) and Lemma 2.6,
+
+                             ∥∇f (xk+1 ) + ∇c(xk+1 )λk+1 ∥ ≤ Cs ∥pk ∥ .                       (2.15)
+
+The multiplier update and Lemma 2.8 give ∥c(xk+1 )∥2 ≤ (Cλ,p /ρ2 )(∥pk ∥2 + ∥pk−1 ∥2 ). Combining
+the two inequalities proves the claim.
+
+Theorem 2.12. [Lean source, L337, L423] Let Assumptions 2.1, 2.3, and 2.5 hold, and run NR-
+LALM in Algorithm 2.1 with exact gradients. For K ≥ 2, let b k be uniformly distributed over
+{1, . . . , K − 1}. Then
+                                                       Cdet
+                              min R2k+1 ≤ E[Rb2k+1 ] ≤       ,                         (2.16)
+                            1≤k≤K−1                    K −1
+where Cdet := CR [∆2 + 8(Φ1 − Φ)/β] is independent of K and ε. In particular, if K − 1 ≥ Cdet ε−2 ,
+choose k⋆ to minimize Rk+1 over 1 ≤ k ≤ K − 1. Then (xk⋆ +1 , λk⋆ +1 ) is an ε-KKT pair. Thus an
+ε-KKT pair is obtained using O(ε−2 ) iterations, O(ε−2 ) first-order oracle evaluations, and O(ε−2 )
+exact Jacobian-induced linear-system solves, with a fixed penalty parameter and the classical ALM
+multiplier update.
+
+Proof. By Theorem 2.9, (β/4) K−1          2
+                               P
+                                 k=1 ∥pk ∥ ≤ Φ1 − Φ. Since ∥p0 ∥ ≤ ∆, Lemma 2.11 gives
+
+                           K−1                K−1              K−1
+                                                                                  !
+                           X                  X          2
+                                                               X              2
+                                 R2k+1 ≤ CR         ∥pk ∥ +           ∥pk−1 ∥
+                           k=1                k=1              k=1
+                                                        K−1
+                                                                      !
+                                                        X         2
+                                               2
+                                      ≤ CR    ∆ +2            ∥pk ∥       ≤ Cdet .
+                                                        k=1
+
+Dividing by K − 1 proves the randomized bound. The minimum is no larger than the average,
+which proves the first inequality in (2.16) and the asserted pointwise ε-KKT guarantee.
+
+   Theorem 2.12 establishes the deterministic complexity guarantees without compactness or
+a KL assumption. To obtain convergence of the entire primal–dual sequence, we now impose
+these additional assumptions and establish that the trajectory has finite length. The KL analysis
+
+
+                                                   10
+must account for the two-step multiplier bound in Lemma 2.8, which couples pk and pk−1 . To
+accommodate this dependence, we retain the preceding primal step in a lifted state and define the
+following Lyapunov function:
+                                             β
+                 E(x, λ, w) := Lρ (x, λ) +     ∥w∥2 ,      uk := (xk , λk , pk−1 ),   k ≥ 1,      (2.17)
+                                             4
+Write Ek := E(uk ). The coefficient β/4 is chosen so that the resulting descent estimate controls both
+∥pk ∥2 and ∥pk−1 ∥2 .
+    Before stating the convergence result, we recall the differentiable KL property. Let D ⊆ Rq be
+open. A continuously differentiable function h : D → R has the KL property at z̄ ∈ D if there exist
+a neighborhood V ⊆ D of z̄, η > 0, and a continuous concave function φ : [0, η) → [0, ∞) satisfying
+φ(0) = 0, φ ∈ C 1 ((0, η)), and φ′ (s) > 0 for s ∈ (0, η) such that
+
+                                      φ′ h(z) − h(z̄) ∥∇h(z)∥ ≥ 1
+                                                     
+
+whenever z ∈ V and 0 < h(z) − h(z̄) < η. The function φ is called a desingularizing function.
+If h is constant on a compact set and has the KL property at each of its points, the standard
+uniformization lemma supplies a single desingularizing function and constants that are valid in a
+neighborhood of the entire set [2]. The proof below applies this lemma to the cluster set of {uk }.
+Theorem 2.13. [Lean source, L804, L1220] Let Assumptions 2.1, 2.3, and 2.5 hold, and run NR-
+LALM with exact gradients. Assume also that Sdet is compact and that the function E defined in
+(2.17) has the KL property at every point of the cluster set Ω := {ū : there is a subsequence ukj → ū}.
+Then the primal–dual trajectory has finite length:
+                                ∞
+                                X
+                                      (∥xk+1 − xk ∥ + ∥λk+1 − λk ∥) < ∞,                          (2.18)
+                                k=0
+
+and the entire sequence (xk , λk ) converges to a KKT pair (x⋆ , λ⋆ ) of (1.1). Moreover, uk →
+(x⋆ , λ⋆ , 0).
+Proof. Set δKL = β/4 − Cλ,p /ρ ≥ β/8. Combining Lemmas 2.7 and 2.8 with (2.8) and adding the
+memory term in (2.17) gives
+                                                              
+                              Ek − Ek+1 ≥ δKL ∥pk ∥2 + ∥pk−1 ∥2 .                      (2.19)
+
+The localization bounds and completion of the square imply that Ek ≥ f − Λ2 /(2ρ). Hence Ek ↓ E⋆
+and                              X
+                                     ∥pk ∥2 < ∞,      pk → 0.                             (2.20)
+                                       k≥1
+
+Let ℓk = ∥pk−1 ∥ + ∥λk − λk−1 ∥. Equations (2.9) and (2.19) yield
+                                                                  
+                             ℓ2k+1 ≤ 2(1 + Cλ,p ) ∥pk ∥2 + ∥pk−1 ∥2 ,                             (2.21)
+                                                                      δKL
+                         Ek − Ek+1 ≥ aKL ℓ2k+1 ,         aKL :=                > 0.               (2.22)
+                                                                  2(1 + Cλ,p )
+
+Moreover, (2.15) with its index shifted by one and ρc(xk ) = λk − λk−1 give, for k ≥ 2,
+                                                        
+                                     β                   1
+                ∥∇E(uk )∥ ≤ Cs +         ∥pk−1 ∥ + M +       ∥λk − λk−1 ∥ ≤ bKL ℓk ,              (2.23)
+                                     2                   ρ
+
+                                                    11
+where bKL = Cs + β/2 + M + 1/ρ.
+    By Theorem 2.10 and the assumed compactness, every uk lies in the compact product set
+Sdet × {λ : ∥λ∥ ≤ Λ} × {p : ∥p∥ ≤ ∆}. Thus its cluster set Ω is nonempty and compact,
+dist(uk , Ω) → 0, and continuity of E, together with Ek ↓ E⋆ , gives E = E⋆ on Ω. Equations (2.9),
+(2.20), and (2.23) also give λk − λk−1 → 0 and ∇E(uk ) → 0. If Ek = E⋆ for some k, then (2.19),
+(2.9), and (2.2) show that the tail is constant at a KKT pair.
+    Otherwise, set ζk = Ek − E⋆ > 0. Uniformization of the KL property on Ω gives k0 and φ such
+that, for k ≥ k0 , concavity, (2.22), and (2.23) imply φ(ζk ) − φ(ζk+1 ) ≥ aKL ℓ2k+1 /(bKL ℓk ). Here
+ℓk > 0, since otherwise the KL inequality would contradict ζk > 0. The arithmetic–geometric mean
+inequality gives
+                                          1       bKL
+                                  ℓk+1 ≤ ℓk +         [φ(ζk ) − φ(ζk+1 )].                         (2.24)
+                                          2      2aKL
+Summation and telescoping yield N
+                                    P
+                                       k=k0 ℓk+1 ≤ ℓk0 + (bKL /aKL )φ(ζk0 ), uniformly in N . Thus (2.18)
+holds because xk+1 − xk = pk . Hence both primal and multiplier sequences are Cauchy. Their limit
+satisfies feasibility by the multiplier update and stationarity by (2.15); hence it is a KKT pair, and
+pk−1 → 0 gives the asserted convergence of uk .
+
+   The KL assumption is satisfied, in particular, when f and c are semialgebraic. Indeed, E is then
+semialgebraic and hence has the KL property [7, 2].
+
+
+3    Stochastic linearized augmented Lagrangian method
+We now replace the exact objective gradient in NR-LALM by a projected SPIDER estimator. The
+direct stochastic analysis requires [xk , xk+1 ] ⊂ U at each iteration; this condition is automatic
+when U = Rn . Under local regularity, we control the finite-horizon exit probability through a
+stopped-process argument and obtain an unconditional expected guarantee by safeguarded restarts
+based on an exact membership test for a prescribed localization set. In addition to Assumptions 2.1
+and 2.3, we impose standard unbiasedness and bounded-variance conditions [14], together with the
+mean-squared smoothness condition required by the SPIDER recursion.
+
+Assumption 3.1. [Lean source, L19] Suppose that f (x) = E[F (x; ξ)] for x ∈ U. All random
+variables introduced below are assumed to be measurable. For almost every ξ, F (·; ξ) is differentiable
+on U. There exist constants σf , Ls ≥ 0 such that:
+  (i) E[∇F (x; ξ)] = ∇f (x) and E ∥∇F (x; ξ) − ∇f (x)∥2 ≤ σf2 for all x ∈ U;
+
+  (ii) E ∥∇F (x; ξ) − ∇F (y; ξ)∥2 ≤ L2s ∥x − y∥2 for all x, y ∈ U.
+
+    Condition (ii) is the mean-squared smoothness condition used in variance-reduced stochastic
+methods [24]. The same sample ξ is used at x and y, as required by the SPIDER difference estimator.
+By condition (i), Jensen’s inequality, and condition (ii), ∇f is Ls -Lipschitz continuous on U, without
+requiring a uniform sample-wise Lipschitz constant. For a random output, we measure approximate
+stationarity in mean square, following the convention used in stochastic constrained optimization
+[24, 17].
+
+Definition 3.2. [Lean source, L66] Given ε ≥ 0, a random point x is a stochastic ε-KKT
+point if there exists a random multiplier λ, defined on the same probability space, such that
+E ∥∇f (x) + ∇c(x)λ∥2 ≤ ε2 and E ∥c(x)∥2 ≤ ε2 . A specified random pair (x, λ) satisfying these
+inequalities is called a stochastic ε-KKT pair.
+
+
+                                                   12
+    Since R(x, λ)2 is the sum of the two squared residuals, the single bound E[R(x, λ)2 ] ≤ ε2 implies
+the conditions in Definition 3.2. Conversely, every stochastic ε-KKT pair satisfies E[R(x, λ)2 ] ≤ 2ε2 .
+Moreover, Jensen’s inequality gives E[R(x, λ)] ≤ ε under this single residual bound [1, 9].
+    Fix a positive integer horizon K and positive integers Q, B, b. Let {Gk }k≥0 be the filtration
+generated by the algorithmic history before the kth batch is sampled. Then xk and, at noncheckpoint
+iterations, hk−1 are Gk -measurable. At iteration k, let {ξk,i } be a batch of independent copies of ξ,
+independent of Gk , with size B at checkpoints and b otherwise. The raw SPIDER estimator [13] is
+                          B
+                   
+                      1 X
+                   
+                   
+                   B
+                            ∇F (xk ; ξk,i ),                              k ≡ 0 (mod Q),
+              hk =       i=1                                                                      (3.1)
+                                 b
+                             1 X                                      
+                   hk−1 + b         ∇F (xk ; ξk,i ) − ∇F (xk−1 ; ξk,i ) , otherwise.
+                   
+                   
+                   
+                                i=1
+
+At noncheckpoint iterations, the same sample ξk,i is used in the two gradient evaluations forming
+each difference.
+     The raw estimator need not be pathwise bounded, so we project it before the primal step. We
+assume that the bound G in Assumption 2.1 is available to the stochastic algorithm; any larger valid
+bound may be used, provided that the same value is used in the conditions of Assumption 2.3. Set
+vk := Proj{w∈Rn :∥w∥≤G} (hk ), so that ∥vk ∥ ≤ G pathwise, and define the raw and projected errors by
+ebk := hk − ∇f (xk ) and ek := vk − ∇f (xk ), respectively. Whenever xk ∈ U, Assumption 2.1 gives
+∥∇f (xk )∥ ≤ G; hence nonexpansiveness of the Euclidean projection gives
+
+                                                ∥ek ∥ ≤ ∥b
+                                                         ek ∥ .                                   (3.2)
+
+   The stochastic NR-LALM replaces ∇f (xk ) in Algorithm 2.1 by vk ; all other primal and multiplier
+updates remain unchanged. Its model optimality condition gives
+
+                                vk + ∇c(xk )λk+1 + βpk = ρ∇c(xk )dk .                             (3.3)
+
+For the stochastic analysis up to horizon K, assume that, outside a single null event, [xk , xk+1 ] ⊂ U
+for 0 ≤ k ≤ K − 1. Since ∥vk ∥ ≤ G, the proof of Lemma 2.6 applies to each such sample path with
+∇f (xk ) replaced by vk . Consequently, ∥pk ∥ ≤ ∆ and ∥λk ∥ ≤ Λ almost surely. In particular, the
+step square-integrability required in Lemma 3.3 is automatic.
+
+Lemma 3.3. [Lean source, L1532] Under Assumptions 2.1 and 3.1, suppose that, almost surely,
+the stochastic iterates remain in the regularity region up to iteration K and that E ∥pk ∥2 < ∞ for
+0 ≤ k < K. Then
+                              K−1                          K−1
+                              X              Kσf2     QL2s X
+                                  E ∥ek ∥2 ≤       +           E ∥pk ∥2 .                      (3.4)
+                                               B       b
+                               k=0                                k=0
+
+Proof. At a checkpoint, conditional independence and Assumption 3.1(i) give
+                                         B
+                                      1 X                                            σf2
+                     ek ∥2 | Gk ] =
+                  E[∥b                     E[∥∇F (xk ; ξk,i ) − ∇f (x k )∥2
+                                                                            | Gk ] ≤     .
+                                      B2                                             B
+                                          i=1
+
+At a noncheckpoint iteration, set
+                                                                                      
+                   ζk,i := ∇F (xk ; ξk,i ) − ∇F (xk−1 ; ξk,i ) − ∇f (xk ) − ∇f (xk−1 ) .
+
+
+                                                      13
+Then E[ζk,i | Gk ] = 0 and ebk = ebk−1 + b−1 bi=1 ζk,i . The conditional cross terms therefore vanish,
+                                            P
+while Assumption 3.1(ii) and the conditional variance identity yield
+                                                  b
+                                              1 X
+                  ek ∥2 | Gk ] = ∥b
+               E[∥b               ek−1 ∥2 +       E[∥ζk,i ∥2 | Gk ]
+                                              b2
+                                                 i=1
+                                         L2                           L2
+                                ek−1 ∥2 + s ∥xk − xk−1 ∥2 = ∥b
+                             ≤ ∥b                            ek−1 ∥2 + s ∥pk−1 ∥2 .
+                                          b                            b
+Taking expectations and writing s(k) := Q⌊k/Q⌋ for the most recent checkpoint, iterating within
+the current epoch gives
+                                                  k−1
+                                          σf2  L2 X
+                                  ek ∥2 ≤
+                               E ∥b           + s      E ∥pj ∥2 .
+                                          B     b
+                                                            j=s(k)
+                                                        2
+After summing over k = 0, . . . , K − 1, each E ∥pj ∥ in the double sum is counted at most Q times.
+Hence
+                             K−1                           K−1
+                              X               Kσf2    QL2s X
+                                      ek ∥2 ≤
+                                   E ∥b             +          E ∥pk ∥2 .
+                                               B        b
+                              k=0                                k=0
+Finally, (3.2) transfers this bound from the raw errors ebk to the projected errors ek .
+
+   The estimator error contributes − ⟨ek , pk ⟩ to the deterministic descent calculation. Since
+vk = ∇f (xk ) + ek , Young’s inequality bounds this term by (β/8) ∥pk ∥2 plus (2/β) ∥ek ∥2 , and hence
+                                                              β         2
+                          Lρ (xk+1 , λk ) ≤ Lρ (xk , λk ) −     ∥pk ∥2 + ∥ek ∥2 .
+                                                              2         β
+    For k ≥ 1, subtracting (3.3) at k − 1 from that at k, and using vk − vk−1 = ∇f (xk ) − ∇f (xk−1 ) +
+ek − ek−1 , gives
+                      σ ∥λk+1 − λk ∥ ≤ Ap ∥pk ∥ + Bp ∥pk−1 ∥ + ∥ek ∥ + ∥ek−1 ∥ .
+Set Cλ,e := 4/σ 2 . Squaring the preceding estimate yields
+                   ∥λk+1 − λk ∥2 ≤ Cλ,p ∥pk ∥2 + ∥pk−1 ∥2 + Cλ,e ∥ek ∥2 + ∥ek−1 ∥2 .
+                                                                                 
+                                                                                                  (3.5)
+Here we used (a + b + c + d)2 ≤ 4(a2 + b2 + c2 + d2 ). Set Ce⋆ := 2/β + Cλ,e /ρ. Combining the
+stochastic primal bound, (2.8), and (3.5) with the memory term in (2.10), and then using (2.4),
+gives the following bound for any k ≥ 1 on a sample path whose iterates remain in the regularity
+region up to iteration k + 1:
+                                            β
+                                              ∥pk ∥2 + Ce⋆ ∥ek ∥2 + ∥ek−1 ∥2 .
+                                                                            
+                           Φk+1 ≤ Φk −                                                            (3.6)
+                                            4
+If, almost surely, the stochastic iterates remain in the regularity region up to iteration K, Lemma 2.6
+gives ∥λk ∥ ≤ Λ almost surely for 1 ≤ k ≤ K. The completion-of-the-square argument in (2.12) then
+yields Φk ≥ Φ almost surely over the same range.
+     Thus, (3.4) controls the accumulated estimator error by the step energy, whereas (3.6) controls
+the step energy by the estimator error. To close these two estimates, for K ≥ 2, define
+                                    K−1
+                                    X                                K−1
+                                                                     X
+                            PK :=         E ∥pk ∥2 ,        EK :=           E ∥ek ∥2 ,
+                                    k=0                               k=0
+
+and set
+                                              4(Φ1 − Φ)                      8Ce⋆
+                              D0 := ∆2 +                ,            D1 :=        .
+                                                  β                           β
+
+                                                       14
+Lemma 3.4. [Lean source, L2219, L2241] Under Assumptions 2.1 and 2.3, let K ≥ 2 and suppose
+that, almost surely, the stochastic NR-LALM iterates remain in the regularity region up to iteration
+K. Then
+                                        PK ≤ D0 + D1 EK .
+If, in addition, Assumption 3.1 holds and the projected SPIDER estimator is used with b ≥ 2D1 QL2s ,
+then
+                           EK     2σf2    D0         PK    2D1 σf2   2D0
+                               ≤       +      ,          ≤         +     .
+                           K       B     D1 K        K       B        K
+Proof. The bounds on x1 , c(x1 ), p0 give Φ1 ≤ Φ1 . Summing (3.6), taking expectations, and using
+(2.12) gives
+                             K−1                            K−1
+                           β X                              X
+                                   E ∥pk ∥2 ≤ Φ1 − Φ + 2Ce⋆     E ∥ek ∥2 .
+                           4
+                               k=1                           k=0
+
+Adding E ∥p0 ∥2 ≤ ∆2 proves PK ≤ D0 + D1 EK . If the projected SPIDER estimator is used, then,
+with α = QL2s /b, (3.4) and the preceding bound give
+
+                      EK ≤ Kσf2 /B + αPK ,        PK ≤ D0 + D1 EK ,
+                      EK ≤ 2Kσf2 /B + D0 /D1 ,        PK ≤ 2D1 Kσf2 /B + 2D0 ,
+
+where b ≥ 2D1 QL2s gives αD1 ≤ 1/2. Division by K proves the two asserted average bounds.
+
+   The stochastic residual bound additionally contains the estimator error. Define
+                                                                
+                               st                 Cλ,p      Cλ,e
+                              CR  := max 2Cs2 + 2 , 2 + 2 .
+                                                   ρ         ρ
+
+Lemma 3.5. [Lean source, L1457] Under Assumptions 2.1 and 2.3, let N ≥ 2 and suppose that,
+almost surely, the stochastic NR-LALM iterates remain in the regularity region up to iteration N .
+Then, almost surely, for every 1 ≤ k ≤ N − 1,
+                                                                           
+                        R2k+1 ≤ CRst
+                                       ∥pk ∥2 + ∥pk−1 ∥2 + ∥ek ∥2 + ∥ek−1 ∥2 .               (3.7)
+
+Proof. Since vk = ∇f (xk ) + ek , (3.3) gives
+
+                         ∇f (xk+1 ) + ∇c(xk+1 )λk+1
+                          = −βpk + ρ∇c(xk )dk − ek + ∇f (xk+1 ) − ∇f (xk )
+                                                 
+                            + ∇c(xk+1 ) − ∇c(xk ) λk+1 .
+
+The estimates used in (2.15) therefore give
+
+                          ∥∇f (xk+1 ) + ∇c(xk+1 )λk+1 ∥ ≤ Cs ∥pk ∥ + ∥ek ∥ .
+                                                                                              st
+Square this bound and combine it with c(xk+1 ) = (λk+1 − λk )/ρ and (3.5); the definition of CR
+gives (3.7).
+
+   For an integer horizon K ≥ 2, choose
+                                       √
+                                                      b = max 1, 2D1 L2s Q ,
+                                                                        
+                      B = K,     Q = ⌈ K⌉,                                                     (3.8)
+
+
+                                                 15
+and define the horizon- and accuracy-independent constants
+                               D0
+                Γe := 2σf2 +      ,     Γp := 2D1 σf2 + 2D0 ,               st
+                                                                   Cst := 2CR  (Γp + Γe ).
+                               D1
+The choice of b satisfies the condition in Lemma 3.4, which gives EK ≤ Γe and PK ≤ Γp , uniformly
+in K. Together with Lemma 3.5, these bounds yield the following direct complexity result. Its
+almost-sure containment condition is automatic when U = Rn ; under local regularity, the stopped-
+process and safeguarded-restart analysis below provides the corresponding unconditional guarantee
+under the stated localization conditions.
+
+Theorem 3.6. [Lean source, L309, L731] Let Assumptions 2.1, 3.1, and 2.3 hold and fix K ≥ 2.
+Run stochastic NR-LALM with the projected SPIDER estimator and the parameters in (3.8), and
+suppose that, almost surely, its iterates remain in the regularity region up to iteration K. Let k
+                                                                                                 b be
+independent of the oracle samples and uniform on {1, . . . , K − 1}. Then
+
+                                                           Cst
+                                           E[Rb2k+1 ] ≤        ,                                   (3.9)
+                                                          K −1
+
+where the expectation is over both the oracle samples and b       k, and Cst is independent of K and ε.
+Consequently, if K − 1 ≥ Cst ε−2 , then (xbk+1 , λbk+1 ) is a stochastic ε-KKT pair. Hence the iteration,
+deterministic constraint/Jacobian evaluation, and exact linear-system solve complexities are O(ε−2 ),
+whereas the stochastic-gradient complexity is O(ε−3 ).
+
+Proof. By Lemma 3.4 and (3.8), PK ≤ Γp and EK ≤ Γe . By Lemma 3.5 and the independence and
+uniformity of b
+              k,
+                                        K−1            st (P + E )
+                                     1 X             2CR    K   K     Cst
+                    E[Rb2k+1 ] =         E[R2k+1 ] ≤               ≤      .
+                                   K −1                   K −1       K −1
+                                        k=1
+
+If K − 1 ≥ Cst ε−2 , then the preceding bound gives E[Rb2 ] ≤ ε2 , so Definition 3.2 gives the asserted
+                                                        k+1
+stochastic ε-KKT pair. There are at most ⌈K/Q⌉ checkpoint batches, each of size B. At each
+noncheckpoint iteration, the same batch of b samples is evaluated at both xk and xk−1 , resulting in
+2b stochastic gradient evaluations. Therefore
+                                      
+                                      K
+                            Ngrad ≤       B + 2Kb = O(K 3/2 ) = O(ε−3 ).
+                                       Q
+
+The deterministic evaluation and solve counts follow from the per-iteration cost stated after
+Algorithm 2.1.
+
+    The direct theorem still requires every sampled trajectory to remain in U. Under local assump-
+tions, an expected Lyapunov bound does not provide this pathwise guarantee. We therefore stop a
+run when it first leaves a prescribed set whose neighborhood lies in U. Theorem 3.7 bounds the exit
+probability over a finite horizon, and restarting failed runs yields the unconditional expected bound
+in Corollary 3.8. This construction uses an exact membership test and is primarily a theoretical
+localization device.
+    Fix K ≥ 2 and δ ∈ (0, 1), and use (3.8). Define
+
+                                2Ce⋆ Γe
+                                                                                       
+                                                                                     2Λ
+             Hst (δ) := Hdet +          ,   Sst (δ) := x : f (x) ≤ Hst (δ), ∥c(x)∥ ≤      .
+                                  δ                                                   ρ
+
+                                                    16
+Suppose there is a known Borel set Xδ with an exact membership test such that
+                                                             
+                          x0 ∈ Xδ ,    Sst (δ) ⊆ Xδ , N∆ Xδ ⊂ U.                                   (3.10)
+
+The buffer gives x0 ∈ U, hence f (x0 ) ≥ f , D0 , Γe > 0, and Hst (δ) ≥ Hdet . Together with ∥p0 ∥ ≤ ∆,
+it places [x0 , x1 ] ⊂ N∆ (Xδ ) ⊂ U and initializes the stopped recursion. Consider the stochastic
+NR-LALM with projected SPIDER, constructed recursively while its current iterate lies in Xδ , and
+let τex := inf{k ≥ 1 : xk ∈/ Xδ }, with τex = ∞ if no exit occurs.
+
+Theorem 3.7. [Lean source, L5068, L5558] Under the preceding setup, including x0 ∈ Xδ , suppose
+that Assumptions 2.1, 3.1, and 2.3 hold. Then
+
+                                                 P(τex ≤ K) ≤ δ.                                   (3.11)
+
+   k is independent of the oracle samples and uniform on {1, . . . , K − 1}, then
+If b
+                                 h                i                  Cst
+                                E Rb2k+1 | τex > K ≤                          .                    (3.12)
+                                                               (1 − δ)(K − 1)
+
+Proof. After an exit, no further oracle calls are made. To write the stopped sums on a fixed horizon,
+set xk = xτex , λk = λτex , and pk = ek = 0 for k ≥ τex ; the estimators hk and vk are not evaluated.
+Also set Ik = 1{k<τex } and
+
+                                  K−1                                    K−1
+                        stop                                   stop
+                                  X                                      X
+                       PK    :=         E[Ik ∥pk ∥2 ],        EK    :=         E[Ik ∥ek ∥2 ].
+                                  k=0                                    k=0
+
+Before exit, xk ∈ Xδ ; the buffer (3.10) ensures [xk , xk+1 ] ⊂ U whenever k < τex . Moreover, Ik is
+Gk -measurable and Ik ≤ Ik−1 for k ≥ 1. Repeating the epochwise proof of Lemma 3.3 with these
+indicators gives the first inequality below. The active indices form an initial block, so the Lyapunov
+sum telescopes to Φ1 − Φmin{K,τex } ; repeating the proof of Lemma 3.4 gives the second:
+
+                        stop Kσf2   QL2s stop                    stop            stop
+                       EK ≤       +     PK ,                    PK    ≤ D0 + D1 EK    .
+                                  B          b
+Thus B = K and (3.8) imply
+                                         stop                  stop
+                                        EK    ≤ Γe ,          PK    ≤ Γp .                         (3.13)
+   The base-step estimates give f (x1 ) ≤ Hdet and ρ ∥c(x1 )∥ ≤ 2Λ, so x1 ∈ Sst (δ). If τex ≤ K, the
+stopped Lyapunov inequality and completion of the square give
+                                                               K−1
+                                                               X
+                                  f (xτex ) ≤ Hdet + 2Ce⋆             Ik ∥ek ∥2 .
+                                                                k=0
+
+Lemma 2.6, applied before Pexit, also gives ρ ∥c(xτex )∥ ≤ 2Λ. Since Sst (δ) ⊆ Xδ , exit therefore implies
+f (xτex ) > Hst (δ). Hence k Ik ∥ek ∥2 > Γe /δ, and Markov’s inequality with (3.13) proves (3.11).
+    On {τex > K}, Lemma 3.5 and (3.13) give
+                          h                i 2C st (P stop + E stop )    Cst
+                         E 1{τex >K} Rb2k+1 ≤  R     K        K
+                                                                      ≤      .
+                                                     K −1               K −1
+Dividing by P(τex > K) ≥ 1 − δ proves (3.12).
+
+                                                         17
+     For fixed δ, the level Hst (δ) is independent of K and ε. The set Xδ may, for example, be a
+known box or ball; under global regularity one may take Xδ = Rn . To remove the conditioning in
+Theorem 3.7, restart from (x0 , λ0 ) after each exit, using fresh independent oracle samples. From the
+first attempt that completes K steps, draw k  b independently and uniformly from {1, . . . , K − 1} and
+return the primal–dual pair (xbk+1 , λbk+1 ).
+Corollary 3.8. [Lean source, L822, L2059, L2316] Under the conditions of Theorem 3.7, let T be
+the number of attempts and Ngrad the total stochastic-gradient count. The procedure terminates
+almost surely and
+                       1                             Cst                        ⌈K/Q⌉B + 2Kb
+            E[T ] ≤       ,    E[Rb2k+1 ] ≤                   ,   E[Ngrad ] ≤                .   (3.14)
+                      1−δ                      (1 − δ)(K − 1)                       1−δ
+
+The expected numbers of deterministic constraint/Jacobian evaluations, exact linear-system solves,
+and localization-set membership tests are each O(K/(1 − δ)).
+Proof. Let πK := P(τex > K). By Theorem 3.7, πK ≥ 1 − δ. Independent fresh attempts make T
+geometric, so E[T ] = 1/πK ≤ 1/(1 − δ); the accepted attempt has the conditional law in (3.12).
+Finally, pathwise,
+                                 Ngrad ≤ T (⌈K/Q⌉B + 2Kb),
+and the other work counts are bounded by constant multiples of KT . Taking expectations proves
+the claims.
+
+    For any fixed δ ∈ (0, 1), choose K = Cst /[(1 − δ)ε2 ] + 1. Then Corollary 3.8 gives a stochastic
+                                                         
+
+ε-KKT pair with O(ε−3 ) expected stochastic gradient evaluations and O(ε−2 ) expected deterministic
+evaluations and exact linear-system solves. Thus, under the additional exact-membership assumption,
+restarting removes the pathwise containment condition without changing the complexity exponents.
+
+
+4    A second-order correction
+We append an optional minimum-norm second-order correction to the NR-LALM primal step. Given
+pk , let zk = xk + pk and define
+
+                                    rk = c(zk ) − c(xk ) − ∇c(xk )⊤ pk ,
+                                                                    −1
+                                    qk = −∇c(zk ) ∇c(zk )⊤ ∇c(zk ) rk ,                           (4.1)
+                                 xk+1 = zk + qk ,
+
+The multiplier update remains λk+1 = λk + ρc(xk+1 ). We call the resulting variant NR-LALM+SOC.
+Uniform LICQ makes qk the minimum-norm solution of ∇c(zk )⊤ qk = −rk . The local correction
+requires one additional evaluation of c and ∇c and one m × m linear solve; it is not a globalization
+procedure. For NR-LALM+SOC, we say that the iterates remain in the regularity region up to
+iteration N if [xk , zk ] ∪ [zk , xk+1 ] ⊂ U for 0 ≤ k ≤ N − 1.
+                                                ⊤                                       2
+     Define dcor
+             k := c(xk+1 )−c(xk )−∇c(xk ) pk . Taylor’s theorem gives ∥rk ∥ ≤ κlin ∥pk ∥ , and uniform
+LICQ gives ∥qk ∥ ≤ σ ∥rk ∥. Since ∇c(zk ) qk = −rk , we have dk = c(zk + qk ) − c(zk ) − ∇c(zk )⊤ qk ;
+                        −1                       ⊤              cor
+
+hence dcor                                                                                3     2
+         k is the Taylor remainder along the correction step. Set κq = Lc /(2σ), κd = Lc /(8σ ), and
+  cor
+χ = 1 + κq ∆. Whenever [xk , zk ] ∪ [zk , xk+1 ] ⊂ U and ∥pk ∥ ≤ ∆, these relations yield
+
+                       ∥rk ∥ ≤ κlin ∥pk ∥2 ,                         ∥qk ∥ ≤ κq ∥pk ∥2 ,
+                                      4            2
+                                                                                                  (4.2)
+                      ∥dcor                  2
+                        k ∥ ≤ κd ∥pk ∥ ≤ κd ∆ ∥pk ∥ , ∥xk+1 − xk ∥ ≤ χ
+                                                                      cor
+                                                                          ∥pk ∥ .
+
+                                                       18
+                    Table 4.1: Constants used in the analysis of NR-LALM+SOC.
+NR-LALM                      NR-LALM+SOC
+κlin , 1                     κd ∆2 , χcor = 1 + κq ∆
+                                              Lf cor 2                     ρ
+Cmod                           cor
+                             Cmod    = Gκq +     (χ ) + κd ∆2 (3Λ + ρM ∆) + κ2d ∆6
+                                               2  3
+                                                                           2
+Ap                           Acor
+                               p = β + ρM κd ∆
+                               cor       cor              cor
+Bp                           Bp = Ap + (Lf + Lc Λ)χ
+                               cor      4
+Cλ,p                         Cλ,p   = 2 max{(Acor    2    cor 2
+                                                 p ) , (Bp ) }
+                                       σ
+Cs                           Cs = β + ρM κd ∆ + (Lf + Lc Λ)χcor
+                               cor                3
+                                                                 cor
+                                                                Cλ,p
+                               cor                       4Λ2
+Φ1                           Φ1 = f (x0 ) + Gχcor ∆ +         +      ∆2
+                                                          ρ      ρ
+                                             Λ 2
+                                cor      cor
+Hdet                         Hdet   = Φ1 +
+                                              2ρ
+L2s in SPIDER displacement   L2s (χcor )2
+bounds
+
+
+The primal optimality condition and nonlinear-residual update consequently give ∇f (xk ) +
+∇c(xk )λk+1 + βpk = ρ∇c(xk )dcor  k . For the stochastic method, the same identity holds with ∇f (xk )
+replaced by vk . Table 4.1 lists the corresponding constant replacements.
+    For the deterministic analysis of NR-LALM+SOC, use the four inequalities in (2.4) with κlin ,
+Cmod , and Cλ,p replaced by κd ∆2 , Cmodcor , and C cor , respectively. The initialization conditions are
+                                                      λ,p
+unchanged. The deterministic localization set and buffer become
+                   cor                    cor                                  cor
+                                                                                   
+                 Sdet  := {x : f (x) ≤ Hdet   , ∥c(x)∥ ≤ 2Λ/ρ} ,      Nχcor ∆ Sdet   ⊂ U.           (4.3)
+
+Indeed, if xk ∈ Sdetcor and ∥p ∥ ≤ ∆, the displacement bounds in (4.2) keep both [x , z ] and [z , x
+                              k                                                       k k       k k+1 ]
+in this neighborhood.
+     For the stochastic analysis, ∥xk+1 − xk ∥ ≤ χcor ∥pk ∥ changes the SPIDER displacement factor
+from L2s to L2s (χcor )2 . The quantities Ce⋆ , Cλ,e , and D1 remain unchanged, while D0cor , Γcor   cor
+                                                                                               e , Γp ,
+  st,cor        cor are defined by the corresponding formulas in Section 3 with the corrected constants.
+CR       , and Cst
+         cor
+Set Hst (δ) := Hdet   cor + 2C ⋆ Γcor /δ and S cor (δ) := {x : f (x) ≤ H cor (δ), ∥c(x)∥ ≤ 2Λ/ρ}. The
+                               e e             st                       st
+stopped-process argument uses
+                                         cor
+                          x0 ∈ Xδ ,     Sst  (δ) ⊆ Xδ ,   Nχcor ∆ (Xδ ) ⊂ U.                     (4.4)
+                              √
+together with B = K, Q = ⌈ K⌉, and b = max{1, ⌈2D1 L2s (χcor )2 Q⌉}.
+    The correction reduces the linearization-error coefficient from κlin to κd ∆2 , but increases the
+displacement factor from 1 to χcor . The next result compares the combined effect of these changes
+on the deterministic sufficient conditions.
+
+Proposition 4.1. [Lean source, L322, L493] Suppose Assumption 2.1 holds with m ≥ 1, and use
+the same regularity constants for both methods. Every positive tuple (∆, β, ρ, Λ) satisfying (2.4)
+for NR-LALM also satisfies the corrected inequalities for NR-LALM+SOC. Consequently, under
+global regularity, any parameters and initial pair certified for NR-LALM are also certified for NR-
+LALM+SOC. This inclusion can be strict: there exist a globally regular scalar problem and fixed
+(β, ρ, x0 , λ0 ) for which the NR-LALM+SOC conditions hold, whereas the NR-LALM conditions
+admit no positive auxiliary pair (∆,
+                                   b Λ).
+                                     b
+
+Proof. Set ϑ = κq ∆, τρ = ρ/β, and µ = M κlin ∆ = M σϑ. The fourth inequality in (2.4) gives
+τρ ≥ (32/σ 2 )(1 + τρ µ)2 . Since supt>0 t/(1 + tµ)2 = 1/(4µ) and Assumption 2.1 gives M ≥ σ when
+m ≥ 1, µ ≤ σ 2 /128, ϑ ≤ 1/128, and κd ∆2 = ϑ2 κlin . Thus the first corrected inequality is weaker,
+and the second is unchanged.
+
+                                                     19
+    Let Td = κlin (3Λ + ρM ∆) and Wd = (ρ/2)κ2lin ∆2 . The first and third inequalities in (2.4) give,
+respectively, Td ≥ 3Gκq + 3βϑ and Lf ≤ 3β/4. Hence
+
+                        cor                                          Lf
+                Cmod − Cmod = (1 − ϑ2 )Td + (1 − ϑ4 )Wd − Gκq −         (2ϑ + ϑ2 ) ≥ 0,
+                                                                     2
+where the last inequality uses 3(1 − ϑ2 ) ≥ 1 and 3(1 − ϑ2 ) ≥ (3/8)(2 + ϑ).
+   Finally, put Dd = ρM κlin ∆ and Hd = Lf + Lc Λ. The third and fourth inequalities in (2.4)
+imply Hd ≤ β, ρ ≥ 32β/σ 2 , and therefore (1 − ϑ2 )ρM σ > Hd . Consequently,
+
+                       Acor
+                        p ≤ Ap ,       Bp − Bpcor = ϑ[(1 − ϑ2 )ρM σ − Hd ] ≥ 0.
+        cor ≤ C
+Thus Cλ,p       λ,p . Together with the preceding comparisons, this proves that all four corrected
+inequalities hold for the same tuple.
+    For strictness, take the globally regular scalar problem f (x) = sin x, c(x) = 2x − cos x, and
+U = R, with the sharp constants G = Lf = Lc = σ = 1, M = 3, and f = −1. Since c′ (x) ≥ 1
+and c(0) < 0 < c(1/2), c has a unique root x0 . Choose λ0 = Λ = 4, ∆ = 1/20, β = 50, and
+ρ = 2200. Here κd ∆2 = 1/3200, χcor = 41/40, Acor   p = 16033/320, and Bp
+                                                                             cor = 17673/320 < 56.
+
+Direct substitution gives
+
+                 G + β∆ + ρM κd ∆4   22433                G     3M Λ       9   1
+                                   =        < 4,             +        2
+                                                                        =     < ,
+                        σ            6400                 β    β + ρσ     250  20
+                                                          cor
+                                                       8Cλ,p
+                               cor   6   3β
+                             Cmod  < <       ,                < 2008 < ρ.
+                                     5    8              β
+Thus the corrected parameter and initialization conditions hold, and localization is automatic.
+Conversely, if the NR-LALM sufficient conditions held for the same (β, ρ, x0 , λ0 ), they would
+require Λb ≥ 4. The second inequality in (2.4) then gives ∆ b ≥ 9/250. On the other hand,
+with A                 ∆, the fourth inequality in (2.4) gives 44 ≥ 32(1 + 66 b
+      b := β + ρM κlin b                                                        ∆)2 , and hence
+      pp
+b ≤ ( 11/8 − 1)/66 < 1/330. Since 9/250 > 1/330, no such auxiliary pair exists.
+∆
+
+   Proposition 4.1 compares only the sufficient conditions derived above, not the actual convergence
+domains of the two methods. We now transfer the convergence and complexity results of Sections 2
+and 3 to NR-LALM+SOC.
+
+Corollary 4.2. Under Assumption 2.1, suppose the parameters satisfy (2.4) with κlin , Cmod , and
+Cλ,p replaced by κd ∆2 , Cmod
+                          cor , and C cor , respectively, and the initialization conditions in Assump-
+                                     λ,p
+tion 2.3 hold. Use the other constants from Table 4.1.
+(i) [Lean source, L1836, L1865] If (4.3) holds, deterministic NR-LALM+SOC has O(ε−2 ) iteration,
+first-order-oracle, primal-solve, and correction-solve complexities.
+(ii) [Lean source, L4788, L7246] If, in addition, Assumption 3.1 holds, stochastic NR-LALM+SOC
+with the corrected projected-SPIDER parameters has O(ε−3 ) stochastic-gradient complexity and
+O(ε−2 ) constraint/Jacobian evaluation and solve complexities under almost-sure admissibility. Under
+(4.4), safeguarded restarts give the same orders in expectation.
+(iii) [Lean source, L8415, L8674] For deterministic NR-LALM+SOC, if (4.3) holds, Sdet    cor is compact,
+
+and the function E defined in (2.17) has the KL property at every point of the cluster set of
+(xk , λk , pk−1 ), then the primal–dual trajectory has finite length and converges to a KKT pair.
+
+
+
+                                                  20
+Proof. After the tabulated substitutions, the corrected identity and (4.2) give, whenever [xk , zk ] ∪
+[zk , xk+1 ] ⊂ U,
+
+                                                                      5β
+                                                            cor
+                   Lρ (xk+1 , λk ) − Lρ (xk , λk ) ≤ (−β + Cmod ) ∥pk ∥2 ≤ −
+                                                                          ∥pk ∥2 ,
+                                                                        8
+                               σ ∥λk+1 − λk ∥ ≤ Acor        cor
+                                                 p ∥pk ∥ + Bp ∥pk−1 ∥ .
+
+Applying the deterministic estimates of Section 2 with these constants proves (i). For the stochastic
+method, replacing L2s by L2s (χcor )2 in the SPIDER estimate and using the corrected constants gives
+the coupling, residual, and restart bounds of Section 3, proving (ii).
+    For (iii), let ucor                     cor         cor        cor
+                    k = (xk , λk , pk−1 ), Ek = E(uk ), and ℓk = ∥pk−1 ∥+∥λk − λk−1 ∥. The corrected
+estimates give
+                                                          cor 
+                                                  β Cλ,p
+                                                
+                               cor
+                             Ek − Ek+1 ≥cor
+                                                     −          (∥pk ∥2 + ∥pk−1 ∥2 ),
+                                                  4       ρ
+                                                                       
+                                      cor           cor     β          1 cor
+                             ∥∇E(uk )∥ ≤ Cs + + M +                       ℓ .
+                                                            2          ρ k
+
+The first coefficient is at least β/8. These are precisely the sufficient-decrease
+                                                                       P            and relative-error
+estimates used in Theorem 2.13; uniformized KL therefore gives k (∥pk ∥ + ∥λk+1 − λk ∥) < ∞.
+Since ∥xk+1 − xk ∥ ≤ χcor ∥pk ∥, the corrected trajectory has finite length, and the multiplier update
+and stationarity estimate identify its limit as a KKT pair.
+
+    Since qk = O(∥pk ∥2 ), the correction changes neither the complexity exponents nor the first-order
+local iteration map.
+
+
+5     Numerical experiments
+The experiments begin with a controlled example showing that the sufficient parameter conditions
+can hold simultaneously and confirming the quadratic and quartic constraint-model error orders. We
+then compare NR-LALM and NR-LALM+SOC with representative methods on high-dimensional
+deterministic problems under a common stopping and timing protocol. Finally, we evaluate the
+stochastic variants under matched stochastic-gradient budgets. The source code is available at
+https://github.com/bqliu815/NR-LALM.
+
+5.1   Sufficient parameter regions and constraint-linearization errors
+We illustrate the sufficient parameter conditions and the predicted orders of the constraint-
+linearization errors on the following globally regular problem:
+
+                                                                BB ⊤ = U ⊤ U = Im ,
+                                                             
+            f (x) = sin (Bx)1 ,      c(x) = U 2Bx − cos(Bx) ,                           (5.1)
+
+where B ∈ Rm×n , U ∈ Rm×m , and the cosine is applied componentwise. We take (n, m) = (100, 20).
+If r denotes the unique root of 2r − cos r = 0, then x0 = B ⊤ (r1m ) is feasible. The global regularity
+constants may be chosen as G = Lf = Lc = σ = 1, M = 3, and f = −1.
+    Figure 5.1(a) displays the pairs (∆, Λ) satisfying the sufficient conditions for β = 3 × 106 ,
+ρ = 1.92 × 108 , and ∥λ0 ∥ = 1049 over [10−5 , 0.018] × [1049, 50000]. Both sets are nonempty, and
+the NR-LALM set is strictly contained in the NR-LALM+SOC set on the displayed grid. Panel
+(b) plots the median base and corrected constraint-linearization errors over 32 unit directions and
+
+
+                                                   21
+12 logarithmically spaced step norms in [0.01, 0.2]. Fitting each direction separately gives median
+log–log slopes of 2.001 and 4.022, respectively, with R2 > 0.9999 for every fit. These values agree
+with the second- and fourth-order bounds in (2.3) and (4.2).
+                                                    (a) Sufficient parameter regions                                                 (b) Constraint linearization error
+                                          50000                                                                       −2
+                                                                                                                10
+
+                                          40000                                                                       −4
+                                                                                                                10
+
+
+
+
+                     multiplier bound Λ                                                        error norm ‖d‖
+                                          30000                                                                       −6
+                                                                                                                10
+
+                                          20000                                                                       −8
+                                                                                                                10
+
+                                          10000                        NR-LALM                                       −10
+                                                                                                                                                         NR-LALM
+                                                                                                                10
+                                                                       NR-LALM+SOC                                                                       NR-LALM+SOC
+                                           1049
+                                                  0.002   0.006    0.010    0.014      0.018                                    −2                                 −1
+                                                                                                                           10                                 10
+                                                          model-step bound Δ                                                                  step norm ‖p‖
+
+
+
+Figure 5.1: Parameter regions and error orders. (a) Pairs satisfying the sufficient conditions for
+NR-LALM (hatched) and NR-LALM+SOC (shaded). (b) Median constraint-linearization errors
+over 32 directions; bands show interquartile ranges, and solid lines show log–log fits.
+
+5.2    Deterministic performance on high-dimensional data
+We use the 15 binary-classification data sets from the Library for Support Vector Machines (LIB-
+SVM) [8] satisfying n ≥ 2561 and having compressed size at most 5 GiB. For larger data sets, we
+retain at most 20,000 observations. After a stratified 80/20 split, the training feature vectors are
+normalized and used to define
+                     N
+                   1 X                                                                                                                                           ∥x∥2 − 1
+            minn       log 1 + exp(−yi d⊤
+                                        i x)                                              subject to                                   Ax = b,                              = 0.   (5.2)
+            x∈R    N                                                                                                                                                  2
+                       i=1
+
+The ten rows of A have disjoint signed supports of cardinality 256 and satisfy AA⊤ = I10 . We set
+b = 0.5e1 and use the common initial pair
+                                          q
+                              x0 = A⊤ b + 1 − ∥b∥2 v,       λ0 = 0,
+
+where v is a unit vector in ker(A). Thus, x0 is feasible and satisfies the linear independence constraint
+qualification.
+    We compare NR-LALM, NR-LALM+SOC, L-AL [11], and the Interior Point OPTimizer
+(IPOPT) [25]. IPOPT uses its limited-memory Hessian approximation and the Parallel Direct
+Sparse Solver (PARDISO) from the Intel oneAPI Math Kernel Library [23]. The three linearized
+methods use ρ = 100, the same initial proximal coefficient β0 = 10, and the same 11-dimensional
+Woodbury implementation. These parameters were selected on separate development problems and
+then fixed for all reported data sets. The method-specific acceptance tests and numerical safeguards
+are provided in the public code. For each method and data set, we perform eight single-thread runs
+on identical Intel Xeon Platinum 8558P nodes, with the execution order balanced across repeats.
+Each run is limited to 200 iterations and 1800 seconds. We report the median elapsed time to the
+first iterate satisfying R(xk , λk )2 ≤ 10−8 , as measured by the common residual evaluator. Data
+loading and instance construction are excluded. In Table 5.1, boldface indicates the row minimum.
+    All four methods reach the stopping threshold in every run on all 15 data sets. The proposed
+methods achieve the lowest median first-hit time on 13 data sets, with NR-LALM+SOC being
+
+                                                                                         22
+                                Table 5.1: Median first-hit time (seconds).
+            Data set                           N           n NR-LALM NR-LALM+SOC L-AL IPOPT
+            avazu-app                       16,000 1,000,000    0.71             0.88 0.93     9.05
+            avazu-site                      16,000 1,000,000     0.78           0.52 1.11      9.24
+            criteo                          16,000 1,000,000     0.75           0.38 0.88      9.09
+            duke breast-cancer                  35      7,129   0.047          0.030 0.055     0.22
+            gisette                          4,800      5,000    3.86            2.43 3.98    2.30
+            kdd2010 (algebra)               16,000 20,216,830    33.6           22.1 39.9     379.9
+            kdd2010 (bridge-to-algebra)     16,000 29,890,095    53.3           29.3 61.9     574.4
+            kdd2010 raw (bridge-to-algebra) 16,000 1,163,024     0.79           0.75 1.12      11.2
+            kdd2012                         16,000 54,686,452    57.0           33.2 78.7     807.5
+            leukemia                            31      7,129   0.038          0.036 0.051     0.23
+            news20.binary                   15,997 1,355,191     3.23           1.22 3.95      22.9
+            rcv1.binary                     16,000     47,236    0.25           0.16 0.29      0.97
+            real-sim                        16,000     20,958    0.17           0.12 0.20      0.45
+            url                             16,000 3,231,961     4.09            5.77 3.38     33.5
+            webspam                         16,000 16,609,143    42.0           26.0 48.5     201.0
+
+
+fastest on 12. Each proposed method is faster than L-AL on 14 data sets, with geometric-mean
+speedups of 1.19 for NR-LALM and 1.71 for NR-LALM+SOC. On the four largest problems, whose
+dimensions range from 16.6 million to 54.7 million, NR-LALM+SOC is the fastest method, with
+speedup factors ranging from 1.81 to 2.37 over L-AL and from 7.73 to 24.3 over IPOPT. Across all
+15 data sets, the geometric means of the IPOPT-to-NR-LALM and IPOPT-to-NR-LALM+SOC
+first-hit-time ratios are 6.64 and 9.48, respectively.
+
+5.3    Stochastic performance under matched gradient budgets
+Following [3], we consider stochastic multiclass logistic regression on the LIBSVM covtype and MNIST
+data sets [8]. For observations (aj , yj ), class vectors wi ∈ Rnf , and x = (w1 , . . . , wKc ) ∈ RKc nf , the
+problem is
+                                                 N         Kc
+                                                    "                      !          #
+                                             1 X          X
+                           min f (x) :=               log      exp(a⊤              ⊤
+                                                                    j wi ) − aj wyj ,
+                             x               N
+                                                j=1        i=1                                            (5.3)
+                                                  2
+                                             ∥wi ∥ − 1
+                    subject to ci (x) :=                 = 0,     i = 1, . . . , Kc .
+                                                  2
+Only objective component gradients are sampled; the constraints and their Jacobians are evaluated
+exactly. With a bias feature, (N, n, m) equals (581,012, 385, 7) for covtype and (60,000, 7,810, 10)
+for MNIST. All methods use the same preprocessed initial point and λ0 = 0, with preprocessing
+excluded from the algorithmic budgets.
+    We compare NR-LALM, NR-LALM+SOC, MLALM [24], and stochastic sequential quadratic
+programming (S-SQP) [4]. To avoid dependence on the returned multiplier, we use the full-data
+residual                                      n                                    o
+                         R2min (x) := minm ∥∇f (x) + ∇c(x)λ∥2 + ∥c(x)∥2 .
+                                         λ∈R
+
+It gives a common primal-point comparison, but R2min (x) ≤ R(x, λ)2 for every λ, so it does not
+assess the multiplier returned by a method. The proposed methods share samples and use projected
+SPIDER with (ρ, β) = (300, 48), selected on separate development runs and fixed for both data
+sets; the baselines use the parameterizations in their cited references. Each method receives 218
+stochastic objective-gradient evaluations per run. Figure 5.2 reports unsmoothed arithmetic means
+over ten runs; common full-data evaluations are excluded from this budget. Complete settings are
+provided in the public code.
+
+
+
+
+                                                         23
+                                                                               (a) covtype                                                                        (b) MNIST
+                                                          −1
+                                                     10                    NR-LALM         NR-LALM+SOC                                                        NR-LALM         NR-LALM+SOC
+                                                                           MLALM           S-SQP                                                              MLALM           S-SQP
+
+
+
+
+                         Mean squared KKT residual                                                          Mean squared KKT residual
+                                                                                                                                             −1
+                                                                                                                                        10
+                                                          −2
+                                                     10
+
+
+                                                                                                                                             −2
+                                                                                                                                        10
+                                                          −3
+                                                     10
+
+
+                                                                                                                                             −3
+                                                                                                                                        10
+
+                                                               0.0   0.5     1.0     1.5     2.0   2.5                                            0.0   0.5     1.0     1.5     2.0   2.5
+                                                                     Stochastic-gradient evaluations ×105                                               Stochastic-gradient evaluations ×105
+
+
+
+
+              Figure 5.2: Mean R2min over ten runs on (a) covtype and (b) MNIST.
+    Both proposed methods outperform both baselines at all 16 post-initial checkpoints. Their final
+mean R2min values on covtype and MNIST are 1.95 × 10−4 and 1.27 × 10−3 , versus 9.22 × 10−4
+and 4.66 × 10−3 for the best baseline, reductions by factors of about 4.7 and 3.7. The proposed
+curves nearly coincide. Final mean feasibility is below 10−6 , whereas least-squares stationarity
+is 1.37 × 10−2 and 3.48 × 10−2 ; hence stationarity dominates R2min . Figure 5.1(b) isolates SOC’s
+higher-order constraint effect.
+
+
+6    Conclusion
+We introduced NR-LALM, combining a linearized primal step with the classical nonlinear-residual
+multiplier update. Our analysis controls the second-order constraint-linearization error and es-
+tablishes bounded multipliers, trajectory localization, and O(ε−2 ) deterministic iteration and
+first-order-oracle complexity with fixed parameters. With safeguarded restarts, projected SPIDER
+achieves expected O(ε−3 ) stochastic-gradient and O(ε−2 ) constraint/Jacobian evaluation complexi-
+ties under local regularity. The optional SOC reduces the error from second to fourth order without
+changing these orders; compactness and the KL property give finite-length convergence of the
+deterministic primal–dual sequence to a KKT pair. Numerics confirm the predicted orders and
+favorable performance. The Lean formalization and public code support independent checking of
+the theory and experiments. Inequalities, inexact solves, adaptive parameters, and globalization
+remain open.
+
+Acknowledgments
+Generative AI assisted manuscript preparation and parts of the mathematical and computational
+work. The authors verified all results and assume responsibility for all content.
+
+
+References
+ [1] A. Alacaoglu and S. J. Wright. Complexity of single loop algorithms for nonlinear programming
+     with stochastic objective and constraints. In Proceedings of the 27th International Conference on
+     Artificial Intelligence and Statistics, volume 238 of Proceedings of Machine Learning Research,
+     pages 4627–4635. PMLR, 2024.
+
+ [2] H. Attouch, J. Bolte, and B. F. Svaiter. Convergence of descent methods for semi-algebraic and
+     tame problems: Proximal algorithms, forward–backward splitting, and regularized Gauss–Seidel
+     methods. Math. Program., 137(1–2):91–129, 2013.
+
+
+
+                                                                                                         24
+ [3] A. S. Berahas, R. Bollapragada, and S. Gupta. Retrospective approximation sequential quadratic
+     programming for stochastic optimization with general deterministic nonlinear constraints, 2025.
+
+ [4] A. S. Berahas, F. E. Curtis, D. Robinson, and B. Zhou. Sequential quadratic optimization
+     for nonlinear equality constrained stochastic optimization. SIAM J. Optim., 31(2):1352–1379,
+     2021.
+
+ [5] D. P. Bertsekas. Constrained Optimization and Lagrange Multiplier Methods. Academic Press,
+     New York, 1982.
+
+ [6] E. G. Birgin and J. M. Martı́nez. Complexity and performance of an augmented lagrangian
+     algorithm. Optim. Methods Softw., 35(5):885–920, 2020.
+
+ [7] J. Bolte, A. Daniilidis, and A. Lewis. The Lojasiewicz inequality for nonsmooth subanalytic
+     functions with applications to subgradient dynamical systems. SIAM J. Optim., 17(4):1205–
+     1223, 2007.
+
+ [8] C.-C. Chang and C.-J. Lin. LIBSVM: A library for support vector machines. ACM Trans.
+     Intell. Syst. Technol., 2(3):27:1–27:27, 2011.
+
+ [9] Y. Cui, Q. Shi, X. Wang, and X. Xiao. A Fletcher’s augmented lagrangian-based stochastic
+     first-order method for nonconvex equality-constrained optimization, 2026.
+
+[10] F. E. Curtis, M. J. O’Neill, and D. P. Robinson. Worst-case complexity of an SQP method
+     for nonlinear equality constrained stochastic optimization. Math. Program., 205(1–2):431–483,
+     2024.
+
+[11] L. El Bourkhissi and I. Necoara. Complexity of a linearized augmented lagrangian method for
+     nonconvex minimization with nonlinear equality constraints, 2025.
+
+[12] L. El Bourkhissi, I. Necoara, P. Patrinos, and Q. Tran-Dinh. Complexity of linearized perturbed
+     augmented lagrangian methods for nonsmooth nonconvex optimization with nonlinear equality
+     constraints, 2025.
+
+[13] C. Fang, C. J. Li, Z. Lin, and T. Zhang. SPIDER: Near-optimal non-convex optimization via
+     stochastic path-integrated differential estimator. In Advances in Neural Information Processing
+     Systems 31, pages 689–699. Curran Associates, Inc., 2018.
+
+[14] S. Ghadimi and G. Lan. Stochastic first- and zeroth-order methods for nonconvex stochastic
+     programming. SIAM J. Optim., 23(4):2341–2368, 2013.
+
+[15] G. N. Grapiglia and Y.-x. Yuan. On the complexity of an augmented lagrangian method for
+     nonconvex optimization. IMA J. Numer. Anal., 41(2):1546–1568, 2021.
+
+[16] M. R. Hestenes. Multiplier and gradient methods. J. Optim. Theory Appl., 4(5):303–320, 1969.
+
+[17] Z. Li, P.-Y. Chen, S. Liu, S. Lu, and Y. Xu. Stochastic inexact augmented lagrangian method
+     for nonconvex expectation constrained optimization. Comput. Optim. Appl., 87(1):117–147,
+     2024.
+
+[18] Z. Lu, S. Mei, and Y. Xiao. Variance-reduced first-order methods for deterministically con-
+     strained stochastic nonconvex optimization with strong convergence guarantees. SIAM J.
+     Optim., 36(1):1–31, 2026.
+
+                                                25
+[19] J. Nocedal and S. J. Wright. Numerical Optimization. Springer, New York, 2 edition, 2006.
+
+[20] M. J. D. Powell. A method for nonlinear constraints in minimization problems. In R. Fletcher,
+     editor, Optimization, pages 283–298. Academic Press, London, 1969.
+
+[21] R. T. Rockafellar. The multiplier method of Hestenes and Powell applied to convex programming.
+     J. Optim. Theory Appl., 12(6):555–562, 1973.
+
+[22] M. F. Sahin, A. Eftekhari, A. Alacaoglu, F. Latorre, and V. Cevher. An inexact augmented
+     lagrangian framework for nonconvex optimization with nonlinear constraints. In Advances in
+     Neural Information Processing Systems 32, pages 13943–13955. Curran Associates, Inc., 2019.
+
+[23] O. Schenk, K. Gärtner, W. Fichtner, and A. Stricker. PARDISO: A high-performance serial and
+     parallel sparse linear solver in semiconductor device simulation. Future Generation Computer
+     Systems, 18(1):69–78, 2001.
+
+[24] Q. Shi, X. Wang, and H. Wang. A momentum-based linearized augmented lagrangian method
+     for nonconvex constrained stochastic optimization. Math. Oper. Res., 51(1):92–133, 2026.
+
+[25] A. Wächter and L. T. Biegler. On the implementation of an interior-point filter line-search
+     algorithm for large-scale nonlinear programming. Math. Program., 106(1):25–57, 2006.
+
+[26] Y. Xie and S. J. Wright. Complexity of proximal augmented lagrangian for nonconvex
+     optimization with nonlinear equality constraints. J. Sci. Comput., 86(3), 2021.
+
+[27] L. Zhu and J. Li. Nonconvex composite functional constraints via first-order augmented
+     lagrangian methods under local regularity, 2026.
+
+
+
+
+                                                26
+

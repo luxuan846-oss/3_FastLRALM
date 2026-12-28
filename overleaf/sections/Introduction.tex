@@ -325,7 +325,7 @@ first-order oracle calls for multi-loop methods) for finding an
  & \cellcolor{gray!22}\rule{0pt}{2.3ex}\rule[-0.8ex]{0pt}{0pt}\textbf{Fast LRALM} (Alg.~\ref{alg:b2-prime})
  & \cellcolor{gray!22}\checkmark
  & \cellcolor{gray!22}\(\Theta(1)\) & \cellcolor{gray!22}\(\Theta(\epsilon^{-1})\)
- & \cellcolor{gray!22}\(\mathcal O(\epsilon^{-5/2})\) \\
+ & \cellcolor{gray!22}\red{\(\Theta(\epsilon^{-5/2})\)} \\
 \bottomrule
 \end{tabular*}
 \begin{tablenotes}[flushleft]
@@ -342,7 +342,7 @@ and requires a compact primal domain and dual
 projection. For GDPA, LIPAL, and LSALM, \(s\) denotes the dual regularization
 parameter obtained by writing the dual update in the form of \(\mathcal P_s\).
 Lower bounds in \(\Theta(\cdot)\)
-are algorithm-specific for Smoothed GDA and Perturbed Smoothed GDA, hold over
+are algorithm-specific for Smoothed GDA, Perturbed Smoothed GDA\red{, and Fast LRALM}, hold over
 first-order method classes on smooth NC-C problems for Tracked-FOAM and MC-EGM,
 and hold over constant center stepsizes in \(\calC_\theta\) for LRALM.
 \end{tablenotes}

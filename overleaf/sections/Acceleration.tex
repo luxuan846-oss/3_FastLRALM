@@ -1006,6 +1006,36 @@ iteration complexity is \(\mathcal O(\epsilon^{-5/2})\), which completes the
 proof.
 \end{proof}
 
+{\color{red}
+The plateau instance of Example~\ref{ex:plateau} shows that this order is
+tight for Fast LRALM.
+
+\begin{corollary}
+\label{cor:b2-prime-tight}
+Let \(\mathbf C\in\RR^5_{\ge0}\) satisfy \(L_f,G_f,G_{\calA},L_h\ge1\), let
+\(\Delta>0\), and let the parameters be as in
+Theorem~\ref{thm:b2-prime-complexity}. Then the worst-case iteration
+complexity of Fast LRALM over \(I\in\mathcal I(\mathbf C,\Delta)\) and
+\(\bu^0\in\mathcal S_0(\mathbf C)\) is \(\Theta(\epsilon^{-5/2})\).
+\end{corollary}
+\begin{proof}
+The upper bound follows from Theorem~\ref{thm:b2-prime-complexity}. For the
+lower bound, let \(\epsilon\) be sufficiently small and apply Fast LRALM to
+Example~\ref{ex:plateau} from \(\bu^0=\zero\). Since \(\calA\equiv0\) and
+\(h(y)=|y|\), induction gives \(\blmbd^k=\bar{\blmbd}^k=0\) and
+\(\by^{k+1}=\bq^k=0\) for all \(k\ge0\). Hence the iterates
+\((\bx^k,\bz^k)\) coincide with those of \(\mathrm{LRALM}_{\theta,\alpha,\beta}\)
+from the same initial point, and Lemma~\ref{lem:main-plateau} with
+\(\alpha=c_\alpha\sqrt{\tau\epsilon/c_s}\) shows that the number of iterations
+needed to find an \(\epsilon\)-KKT point exceeds
+\[
+    \frac{\Delta}{16\gamma\alpha\epsilon^2}
+    =\frac{\Delta\sqrt{c_s}}{16\gamma c_\alpha\sqrt{\tau}}\,\epsilon^{-5/2},
+\]
+which completes the proof.
+\end{proof}
+}
+
 \begin{remark}
 \begin{enumerate}[label=(\roman*)]
 \item Recent minimax methods also achieve \(\mathcal O(\epsilon^{-5/2})\)
